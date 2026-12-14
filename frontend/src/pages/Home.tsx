@@ -24,6 +24,11 @@ export function HomePage() {
           </div>
         )}
         {user && <p className="mt-4 text-sm">Logged in as <strong>{user.full_name}</strong> ({user.role}).</p>}
+        {user?.role === 'resident' && (
+          <Link to="/reports/new" className="btn-primary mt-3">
+            📷 Report a problem
+          </Link>
+        )}
       </section>
 
       {health.isPending && <Spinner label="Connecting to the server…" />}

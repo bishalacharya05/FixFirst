@@ -18,7 +18,7 @@ export function Layout() {
   return (
     <div className="flex min-h-dvh flex-col">
       <DemoBanner />
-      <header className="sticky top-0 z-[1000] border-b border-slate-200 bg-white/95 backdrop-blur">
+      <header className="sticky top-0 z-[1100] border-b border-slate-200 bg-white/95 backdrop-blur">
         <div className="mx-auto flex max-w-5xl items-center gap-2 px-4 py-2">
           <Link to="/" className="mr-auto flex items-center gap-2 font-bold text-brand-800">
             <img src="/favicon.svg" alt="" className="size-7" />
@@ -29,9 +29,14 @@ export function Layout() {
               Reports
             </NavLink>
             {user?.role === 'resident' && (
-              <NavLink to="/my" className={navCls}>
-                Mine
-              </NavLink>
+              <>
+                <NavLink to="/my" className={navCls}>
+                  Mine
+                </NavLink>
+                <Link to="/reports/new" className="btn-primary min-h-9 px-3">
+                  + Report
+                </Link>
+              </>
             )}
             {user?.role === 'admin' && (
               <NavLink to="/admin" className={navCls}>

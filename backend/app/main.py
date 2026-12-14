@@ -3,7 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 
-from app.api import admin, auth
+from app.api import admin, auth, reports
 from app.config import get_settings
 from app.core.rate_limit import limiter
 
@@ -28,6 +28,7 @@ app.add_middleware(
 
 app.include_router(auth.router)
 app.include_router(admin.router)
+app.include_router(reports.router)
 
 
 @app.get("/api/health", tags=["meta"])

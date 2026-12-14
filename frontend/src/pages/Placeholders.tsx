@@ -1,15 +1,6 @@
 import { Link } from 'react-router'
 import { EmptyState } from '../components/States'
 
-export function MyReportsPage() {
-  return (
-    <div className="space-y-4">
-      <h1 className="text-2xl font-bold">My reports</h1>
-      <EmptyState title="Nothing here yet">Your reports and the ones you follow will appear here.</EmptyState>
-    </div>
-  )
-}
-
 export function WorkerJobsPage() {
   return (
     <div className="space-y-4">

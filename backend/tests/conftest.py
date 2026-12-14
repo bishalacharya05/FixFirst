@@ -87,3 +87,70 @@ def auth_header():
         return {"Authorization": f"Bearer {create_access_token(user.id, user.role.value)}"}
 
     return _h
+
+
+# ---------- photos ----------
+from io import BytesIO  # noqa: E402
+
+from PIL import Image  # noqa: E402
+
+from app.api.reports import storage_dep  # noqa: E402
+from app.services.storage import StorageError, StoredPhoto  # noqa: E402
+
+
+class FakeStorage:
+    """Records uploads instead of sending them to Cloudinary."""
+
+    def __init__(self) -> None:
+        self.uploads: list[bytes] = []
+        self.deleted: list[str] = []
+        self.fail = False
+
+    def upload(self, data: bytes, folder: str) -> StoredPhoto:
+        if self.fail:
+            raise StorageError("simulated outage")
+        self.uploads.append(data)
+        n = len(self.uploads)
+        return StoredPhoto(url=f"https://res.cloudinary.test/{folder}/{n}.jpg", public_id=f"{folder}/{n}")
+
+    def delete(self, public_id: str) -> None:
+        self.deleted.append(public_id)
+
+
+@pytest.fixture(autouse=True)
+def fake_storage():
+    fake = FakeStorage()
+    app.dependency_overrides[storage_dep] = lambda: fake
+    yield fake
+    app.dependency_overrides.pop(storage_dep, None)
+
+
+def make_image(fmt: str = "PNG", size=(64, 48), exif: bytes | None = None) -> bytes:
+    buf = BytesIO()
+    img = Image.new("RGB", size, (200, 80, 40))
+    if exif is not None:
+        img.save(buf, format=fmt, exif=exif)
+    else:
+        img.save(buf, format=fmt)
+    return buf.getvalue()
+
+
+KATHMANDU = (27.7172, 85.3240)
+
+
+@pytest.fixture
+def post_report(client, auth_header):
+    def _post(user, *, photo: bytes | None = None, filename="photo.png", content_type="image/png", **fields):
+        data = {
+            "title": "Deep pothole near the bus stop",
+            "description": "About 30 cm wide",
+            "category": "pothole",
+            "severity": "4",
+            "latitude": str(KATHMANDU[0]),
+            "longitude": str(KATHMANDU[1]),
+        }
+        data.update({k: str(v) for k, v in fields.items()})
+        files = {"photo": (filename, photo if photo is not None else make_image(), content_type)}
+        return client.post("/api/reports", data=data, files=files, headers=auth_header(user))
+
+    return _post

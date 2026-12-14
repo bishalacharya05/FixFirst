@@ -6,11 +6,15 @@ import { ApiError } from './api/client'
 import { AuthProvider } from './auth/AuthContext'
 import { RequireRole } from './auth/RequireRole'
 import { Layout } from './components/Layout'
+import 'leaflet/dist/leaflet.css'
 import './index.css'
 import { AdminDashboard } from './pages/admin/Dashboard'
 import { HomePage } from './pages/Home'
 import { LoginPage } from './pages/Login'
-import { MyReportsPage, NotFoundPage, WorkerJobsPage } from './pages/Placeholders'
+import { MyReportsPage } from './pages/MyReports'
+import { NewReportPage } from './pages/NewReport'
+import { NotFoundPage, WorkerJobsPage } from './pages/Placeholders'
+import { ReportDetailPage } from './pages/ReportDetail'
 import { RegisterPage } from './pages/Register'
 
 const queryClient = new QueryClient({
@@ -33,8 +37,10 @@ createRoot(document.getElementById('root')!).render(
               <Route index element={<HomePage />} />
               <Route path="login" element={<LoginPage />} />
               <Route path="register" element={<RegisterPage />} />
+              <Route path="reports/:id" element={<ReportDetailPage />} />
               <Route element={<RequireRole roles={['resident']} />}>
                 <Route path="my" element={<MyReportsPage />} />
+                <Route path="reports/new" element={<NewReportPage />} />
               </Route>
               <Route element={<RequireRole roles={['admin']} />}>
                 <Route path="admin" element={<AdminDashboard />} />

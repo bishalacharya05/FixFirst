@@ -1,10 +1,10 @@
 from datetime import datetime
 from typing import Any
 
-from geoalchemy2 import Geography
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, Integer, SmallInteger, String, func
+from geoalchemy2 import Geography, Geometry
+from sqlalchemy import CheckConstraint, DateTime, Float, cast, ForeignKey, Index, Integer, SmallInteger, String, func
 from sqlalchemy.dialects.postgresql import JSONB
-from sqlalchemy.orm import Mapped, mapped_column, relationship
+from sqlalchemy.orm import Mapped, column_property, mapped_column, relationship
 
 from app.db import Base
 from app.models.enums import Category, Status, str_enum
@@ -37,8 +37,15 @@ class Report(Base):
     )
     fixed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
+    # Read-only lat/lng pulled out of the PostGIS point.
+    latitude: Mapped[float] = column_property(func.ST_Y(cast(location, Geometry)).cast(Float))
+    longitude: Mapped[float] = column_property(func.ST_X(cast(location, Geometry)).cast(Float))
+
     reporter = relationship("User", lazy="joined")
-    photos = relationship("Photo", back_populates="report", cascade="all, delete-orphan", order_by="Photo.id")
+    photos = relationship(
+        "Photo", back_populates="report", cascade="all, delete-orphan", order_by="Photo.id", lazy="selectin"
+    )
     history = relationship(
-        "StatusHistory", back_populates="report", cascade="all, delete-orphan", order_by="StatusHistory.id"
+        "StatusHistory", back_populates="report", cascade="all, delete-orphan", order_by="StatusHistory.id",
+        lazy="selectin",
     )
