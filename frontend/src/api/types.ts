@@ -61,3 +61,12 @@ export interface ReportDetail extends ReportSummary {
   updated_at: string
   fixed_at: string | null
 }
+
+export interface ReportPage {
+  items: ReportSummary[]
+  total: number
+  limit: number
+  offset: number
+}
+
+export type SortBy = 'newest' | 'oldest' | 'severity' | 'supporters'

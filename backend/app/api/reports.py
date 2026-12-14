@@ -1,15 +1,17 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile, status
+from enum import Enum
+
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, UploadFile, status
 from fastapi.exceptions import RequestValidationError
-from geoalchemy2 import WKTElement
+from geoalchemy2 import Geography, WKTElement
 from pydantic import ValidationError
-from sqlalchemy import select
+from sqlalchemy import cast, func, select
 
 from app.core.deps import DB, ResidentUser
 from app.core.rate_limit import REPORT_LIMIT, limiter, user_or_ip
 from app.models import Category, Photo, PhotoKind, Report, Status, StatusHistory
-from app.schemas.report import ReportCreate, ReportDetail, ReportSummary
+from app.schemas.report import ReportCreate, ReportDetail, ReportPage, ReportSummary
 from app.services.images import MAX_UPLOAD_BYTES, ImageTooLarge, InvalidImage, clean_image
 from app.services.storage import PhotoStorage, StorageError, get_storage
 
@@ -99,6 +101,59 @@ def create_report(
         raise
     db.refresh(report)
     return to_detail(report)
+
+
+class SortBy(str, Enum):
+    newest = "newest"
+    oldest = "oldest"
+    severity = "severity"
+    supporters = "supporters"
+
+
+SORTS = {
+    SortBy.newest: (Report.created_at.desc(),),
+    SortBy.oldest: (Report.created_at.asc(),),
+    SortBy.severity: (Report.severity.desc(), Report.created_at.desc()),
+    SortBy.supporters: (Report.supporter_count.desc(), Report.created_at.desc()),
+}
+
+
+def parse_bbox(bbox: str) -> tuple[float, float, float, float]:
+    """"minLng,minLat,maxLng,maxLat" (the order Leaflet's toBBoxString() uses)."""
+    try:
+        min_lng, min_lat, max_lng, max_lat = (float(x) for x in bbox.split(","))
+    except ValueError:
+        raise HTTPException(422, "bbox must be 'minLng,minLat,maxLng,maxLat'") from None
+    if not (-180 <= min_lng <= max_lng <= 180 and -90 <= min_lat <= max_lat <= 90):
+        raise HTTPException(422, "bbox is out of range or min > max")
+    return min_lng, min_lat, max_lng, max_lat
+
+
+@router.get("/reports", response_model=ReportPage)
+def list_reports(
+    db: DB,
+    category: Annotated[list[Category] | None, Query()] = None,
+    status_: Annotated[list[Status] | None, Query(alias="status")] = None,
+    min_severity: Annotated[int, Query(ge=1, le=5)] = 1,
+    bbox: Annotated[str | None, Query(description="minLng,minLat,maxLng,maxLat")] = None,
+    sort: SortBy = SortBy.newest,
+    limit: Annotated[int, Query(ge=1, le=500)] = 20,
+    offset: Annotated[int, Query(ge=0)] = 0,
+) -> ReportPage:
+    """Public list for the map and list views. Merged duplicates are hidden."""
+    where = [Report.merged_into_id.is_(None), Report.severity >= min_severity]
+    if category:
+        where.append(Report.category.in_(category))
+    if status_:
+        where.append(Report.status.in_(status_))
+    if bbox:
+        min_lng, min_lat, max_lng, max_lat = parse_bbox(bbox)
+        envelope = cast(func.ST_MakeEnvelope(min_lng, min_lat, max_lng, max_lat, 4326), Geography)
+        where.append(func.ST_Intersects(Report.location, envelope))  # uses the GiST index
+
+    total = db.scalar(select(func.count()).select_from(Report).where(*where)) or 0
+    rows = db.scalars(select(Report).where(*where).order_by(*SORTS[sort], Report.id.desc()).limit(limit).offset(offset))
+    return ReportPage(items=[to_summary(r) for r in rows], total=total, limit=limit, offset=offset)
 
 
 @router.get("/reports/{report_id}", response_model=ReportDetail)

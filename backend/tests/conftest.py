@@ -154,3 +154,53 @@ def post_report(client, auth_header):
         return client.post("/api/reports", data=data, files=files, headers=auth_header(user))
 
     return _post
+
+
+# ---------- direct DB report factory (fast, no upload) ----------
+from datetime import UTC, datetime, timedelta  # noqa: E402
+
+from geoalchemy2 import WKTElement  # noqa: E402
+
+from app.models import Category, Photo, PhotoKind, Report, Status  # noqa: E402
+
+
+@pytest.fixture
+def make_report(db, make_user):
+    default_reporter: list[User] = []
+
+    def _make(
+        *,
+        title: str = "Report",
+        category: Category = Category.pothole,
+        severity: int = 3,
+        status: Status = Status.reported,
+        lat: float = KATHMANDU[0],
+        lng: float = KATHMANDU[1],
+        days_old: float = 0,
+        supporters: int = 0,
+        reporter: User | None = None,
+        merged_into: Report | None = None,
+    ) -> Report:
+        if reporter is None:
+            if not default_reporter:
+                default_reporter.append(make_user())
+            reporter = default_reporter[0]
+        r = Report(
+            reporter_id=reporter.id,
+            title=title,
+            description="",
+            category=category,
+            severity=severity,
+            status=status,
+            location=WKTElement(f"POINT({lng} {lat})", srid=4326),
+            supporter_count=supporters,
+            created_at=datetime.now(UTC) - timedelta(days=days_old),
+            merged_into_id=merged_into.id if merged_into else None,
+        )
+        r.photos.append(Photo(uploaded_by=reporter.id, kind=PhotoKind.report, url="https://x.test/p.jpg", cloudinary_public_id="p"))
+        db.add(r)
+        db.commit()
+        db.refresh(r)
+        return r
+
+    return _make

@@ -11,11 +11,11 @@ export const CATEGORIES: { value: Category; label: string; emoji: string }[] = [
 export const categoryLabel = (c: Category) => CATEGORIES.find((x) => x.value === c)?.label ?? c
 export const categoryEmoji = (c: Category) => CATEGORIES.find((x) => x.value === c)?.emoji ?? '📍'
 
-export const STATUSES: { value: Status; label: string; cls: string }[] = [
-  { value: 'reported', label: 'Reported', cls: 'bg-slate-100 text-slate-700' },
-  { value: 'verified', label: 'Verified', cls: 'bg-sky-100 text-sky-800' },
-  { value: 'in_progress', label: 'In progress', cls: 'bg-amber-100 text-amber-900' },
-  { value: 'fixed', label: 'Fixed', cls: 'bg-emerald-100 text-emerald-800' },
+export const STATUSES: { value: Status; label: string; cls: string; color: string }[] = [
+  { value: 'reported', label: 'Reported', cls: 'bg-slate-100 text-slate-700', color: '#475569' },
+  { value: 'verified', label: 'Verified', cls: 'bg-sky-100 text-sky-800', color: '#0284c7' },
+  { value: 'in_progress', label: 'In progress', cls: 'bg-amber-100 text-amber-900', color: '#d97706' },
+  { value: 'fixed', label: 'Fixed', cls: 'bg-emerald-100 text-emerald-800', color: '#059669' },
 ]
 
 export const statusInfo = (s: Status) => STATUSES.find((x) => x.value === s) ?? STATUSES[0]

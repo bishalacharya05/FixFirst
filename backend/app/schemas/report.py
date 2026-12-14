@@ -68,3 +68,10 @@ class ReportDetail(ReportSummary):
     merged_into_id: int | None
     updated_at: datetime
     fixed_at: datetime | None
+
+
+class ReportPage(BaseModel):
+    items: list[ReportSummary]
+    total: int
+    limit: int
+    offset: int
