@@ -15,6 +15,8 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     database_url: str
+    # Direct (non-pooled) Neon connection, used for migrations if present.
+    database_url_unpooled: str | None = None
     test_database_url: str | None = None
 
     jwt_secret: str

@@ -17,7 +17,9 @@ if _base.test_database_url == _base.database_url:
 
 # Point the app at the test database BEFORE app.db creates its engine.
 os.environ["DATABASE_URL"] = _base.test_database_url
+os.environ["DATABASE_URL_UNPOOLED"] = _base.test_database_url  # never let anything reach production
 get_settings.cache_clear()
+assert get_settings().database_url == _base.test_database_url
 
 from alembic import command  # noqa: E402
 from alembic.config import Config  # noqa: E402

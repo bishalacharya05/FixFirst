@@ -88,7 +88,7 @@ def test_expired_token_rejected(client, make_user):
 
 def test_token_signed_with_other_secret_rejected(client, make_user):
     user = make_user()
-    forged = jwt.encode({"sub": str(user.id), "role": "admin"}, "not-the-secret", algorithm="HS256")
+    forged = jwt.encode({"sub": str(user.id), "role": "admin"}, "not-the-real-secret-but-long-enough-for-hs256", algorithm="HS256")
     assert client.get("/api/auth/me", headers={"Authorization": f"Bearer {forged}"}).status_code == 401
 
 

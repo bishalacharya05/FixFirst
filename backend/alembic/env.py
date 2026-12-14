@@ -11,8 +11,10 @@ config = context.config
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
-# Tests pass their own URL via config.attributes; otherwise use DATABASE_URL.
-url = config.attributes.get("database_url") or get_settings().database_url
+# Tests pass their own URL via config.attributes. Otherwise prefer Neon's direct
+# connection for schema changes, falling back to DATABASE_URL.
+_s = get_settings()
+url = config.attributes.get("database_url") or _s.database_url_unpooled or _s.database_url
 config.set_main_option("sqlalchemy.url", to_psycopg_url(url).replace("%", "%%"))
 
 target_metadata = Base.metadata
