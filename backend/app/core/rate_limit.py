@@ -22,3 +22,4 @@ def user_or_ip(request: Request) -> str:
 limiter = Limiter(key_func=get_remote_address, enabled=get_settings().rate_limit_enabled)
 
 REPORT_LIMIT = "10/hour"
+AI_LIMIT = "20/hour"

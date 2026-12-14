@@ -66,6 +66,7 @@ class ReportDetail(ReportSummary):
     photos: list[PhotoOut]
     history: list[HistoryOut]
     merged_into_id: int | None
+    ai_suggested: dict | None = None
     updated_at: datetime
     fixed_at: datetime | None
 

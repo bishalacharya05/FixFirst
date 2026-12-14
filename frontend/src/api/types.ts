@@ -58,6 +58,7 @@ export interface ReportDetail extends ReportSummary {
   photos: Photo[]
   history: HistoryEntry[]
   merged_into_id: number | null
+  ai_suggested: AISuggestion | null
   updated_at: string
   fixed_at: string | null
 }
@@ -67,6 +68,17 @@ export interface ReportPage {
   total: number
   limit: number
   offset: number
+}
+
+export interface AISuggestion {
+  category: Category
+  severity: number
+  title: string
+}
+
+export interface AnalyzeResponse {
+  suggestion: AISuggestion | null
+  message: string | null
 }
 
 export type SortBy = 'newest' | 'oldest' | 'severity' | 'supporters'

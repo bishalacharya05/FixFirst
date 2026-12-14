@@ -12,6 +12,7 @@ from app.core.deps import DB, ResidentUser
 from app.core.rate_limit import REPORT_LIMIT, limiter, user_or_ip
 from app.models import Category, Photo, PhotoKind, Report, Status, StatusHistory
 from app.schemas.report import ReportCreate, ReportDetail, ReportPage, ReportSummary
+from app.services.ai import AISuggestion
 from app.services.images import MAX_UPLOAD_BYTES, ImageTooLarge, InvalidImage, clean_image
 from app.services.storage import PhotoStorage, StorageError, get_storage
 
@@ -64,6 +65,9 @@ def create_report(
     photo: Annotated[UploadFile, File(description="JPEG, PNG or WebP, max 5 MB")],
     description: Annotated[str, Form()] = "",
     address_hint: Annotated[str | None, Form()] = None,
+    ai_suggestion: Annotated[
+        str | None, Form(description="JSON of the AI suggestion the user started from, if any")
+    ] = None,
 ) -> ReportDetail:
     try:
         form = ReportCreate(
@@ -72,6 +76,12 @@ def create_report(
         )
     except ValidationError as exc:
         raise RequestValidationError(exc.errors(include_url=False)) from exc
+    ai_data = None
+    if ai_suggestion:
+        try:
+            ai_data = AISuggestion.model_validate_json(ai_suggestion).model_dump(mode="json")
+        except ValidationError as exc:
+            raise HTTPException(422, "ai_suggestion is not a valid suggestion") from exc
     image = read_photo(photo)
     try:
         stored = storage.upload(image, folder="fixfirst/reports")
@@ -87,6 +97,7 @@ def create_report(
         status=Status.reported,
         location=WKTElement(f"POINT({form.longitude} {form.latitude})", srid=4326),
         address_hint=form.address_hint or None,
+        ai_suggested=ai_data,
     )
     report.photos.append(
         Photo(uploaded_by=user.id, kind=PhotoKind.report, url=stored.url, cloudinary_public_id=stored.public_id)

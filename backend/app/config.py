@@ -29,8 +29,15 @@ class Settings(BaseSettings):
     cloudinary_api_key: str = ""
     cloudinary_api_secret: str = ""
 
+    # AI photo analysis via OpenRouter (OpenAI-compatible). Leave the key empty to disable.
     ai_api_key: str = ""
-    ai_model: str = ""
+    ai_model: str = "google/gemma-4-31b-it:free"
+    # Comma-separated models OpenRouter tries if AI_MODEL is busy or down (free models often are).
+    ai_fallback_models: str = "google/gemma-4-26b-a4b-it:free,nvidia/nemotron-3.5-super-vl:free"
+    ai_base_url: str = "https://openrouter.ai/api/v1"
+    ai_timeout_seconds: float = 25.0
+    # Public URL of the frontend; sent to OpenRouter as optional app attribution.
+    app_url: str = "http://localhost:5173"
 
     rate_limit_enabled: bool = True
 

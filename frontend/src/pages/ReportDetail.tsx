@@ -6,7 +6,7 @@ import { api, ApiError } from '../api/client'
 import type { ReportDetail } from '../api/types'
 import { CategoryTag, SeverityMeter, StatusBadge } from '../components/Badges'
 import { ErrorState, Spinner } from '../components/States'
-import { cldResize, statusInfo, timeAgo } from '../lib/labels'
+import { categoryLabel, cldResize, statusInfo, timeAgo } from '../lib/labels'
 import { OSM_ATTRIBUTION, OSM_TILES, pinIcon } from '../lib/map'
 
 export function ReportDetailPage() {
@@ -71,6 +71,15 @@ export function ReportDetailPage() {
             className="max-h-[28rem] w-full rounded-xl bg-slate-100 object-contain" />
         </a>
       ))}
+
+      {r.ai_suggested && (
+        <p className="text-xs text-slate-500">
+          ✨ Started from an AI suggestion
+          {(r.ai_suggested.category !== r.category || r.ai_suggested.severity !== r.severity) &&
+            ` (AI said: ${categoryLabel(r.ai_suggested.category)}, severity ${r.ai_suggested.severity}; edited by the reporter)`}
+          .
+        </p>
+      )}
 
       {r.description && (
         <section className="card">

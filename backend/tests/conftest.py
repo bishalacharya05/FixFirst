@@ -204,3 +204,27 @@ def make_report(db, make_user):
         return r
 
     return _make
+
+
+# ---------- AI (never call the real provider in tests) ----------
+from app.services.ai import AISuggestion, AIUnavailable, get_analyzer  # noqa: E402
+
+
+class FakeAnalyzer:
+    def __init__(self) -> None:
+        self.calls = 0
+        self.result: AISuggestion | Exception = AISuggestion(category="pothole", severity=4, title="Deep pothole on main road")
+
+    def analyze(self, jpeg: bytes) -> AISuggestion:
+        self.calls += 1
+        if isinstance(self.result, Exception):
+            raise self.result
+        return self.result
+
+
+@pytest.fixture(autouse=True)
+def fake_ai():
+    fake = FakeAnalyzer()
+    app.dependency_overrides[get_analyzer] = lambda: fake
+    yield fake
+    app.dependency_overrides.pop(get_analyzer, None)

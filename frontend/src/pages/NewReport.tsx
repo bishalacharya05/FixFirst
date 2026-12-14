@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
 import { api } from '../api/client'
-import type { Category, ReportDetail } from '../api/types'
+import type { AISuggestion, AnalyzeResponse, Category, ReportDetail } from '../api/types'
 import { MapPicker, type LatLng } from '../components/MapPicker'
 import { ErrorState } from '../components/States'
 import { prepareImage } from '../lib/image'
@@ -25,6 +25,35 @@ export function NewReportPage() {
   const [addressHint, setAddressHint] = useState('')
   const [formError, setFormError] = useState<string | null>(null)
 
+  // AI suggestion: fills only fields the user hasn't touched; never blocks the form.
+  type AIState = { status: 'idle' | 'loading' | 'done' | 'failed'; suggestion?: AISuggestion; message?: string }
+  const [ai, setAi] = useState<AIState>({ status: 'idle' })
+  const touched = useRef<Set<'category' | 'severity' | 'title'>>(new Set())
+  const analyzeSeq = useRef(0)
+
+  async function runAnalyze(blob: Blob) {
+    const seq = ++analyzeSeq.current
+    setAi({ status: 'loading' })
+    try {
+      const fd = new FormData()
+      fd.append('photo', blob, 'photo.jpg')
+      const res = await api<AnalyzeResponse>('/api/ai/analyze', { method: 'POST', form: fd })
+      if (seq !== analyzeSeq.current) return // a newer photo was chosen meanwhile
+      if (!res.suggestion) {
+        setAi({ status: 'failed', message: res.message ?? 'No AI suggestion. Please fill in the details.' })
+        return
+      }
+      const s = res.suggestion
+      if (!touched.current.has('category')) setCategory(s.category)
+      if (!touched.current.has('severity')) setSeverity(s.severity)
+      if (!touched.current.has('title')) setTitle(s.title)
+      setAi({ status: 'done', suggestion: s })
+    } catch (e) {
+      if (seq !== analyzeSeq.current) return
+      setAi({ status: 'failed', message: `${(e as Error).message} You can fill in the details yourself.` })
+    }
+  }
+
   useEffect(() => () => void (preview && URL.revokeObjectURL(preview)), [preview])
 
   async function onPhotoChosen(file: File | undefined) {
@@ -35,6 +64,7 @@ export function NewReportPage() {
       const blob = await prepareImage(file)
       setPhoto(blob)
       setPreview(URL.createObjectURL(blob))
+      void runAnalyze(blob)
     } catch (e) {
       setPhoto(null)
       setPreview(null)
@@ -55,6 +85,7 @@ export function NewReportPage() {
       fd.append('latitude', String(location!.lat))
       fd.append('longitude', String(location!.lng))
       if (addressHint.trim()) fd.append('address_hint', addressHint.trim())
+      if (ai.suggestion) fd.append('ai_suggestion', JSON.stringify(ai.suggestion))
       return api<ReportDetail>('/api/reports', { method: 'POST', form: fd })
     },
     onSuccess: (report) => {
@@ -130,6 +161,21 @@ export function NewReportPage() {
         {/* 3. Details */}
         <section className="card space-y-4">
           <h2 className="font-semibold">3. Details</h2>
+          {ai.status === 'loading' && (
+            <p role="status" className="flex items-center gap-2 rounded-lg bg-violet-50 px-3 py-2 text-sm text-violet-900">
+              <span className="size-4 animate-spin rounded-full border-2 border-violet-300 border-t-violet-700" aria-hidden="true" />
+              ✨ Looking at your photo to suggest details… you can keep filling in the form.
+            </p>
+          )}
+          {ai.status === 'done' && (
+            <p role="status" className="rounded-lg bg-violet-50 px-3 py-2 text-sm text-violet-900">
+              ✨ AI suggested the category, severity and title. <strong>Please check them</strong> and change anything
+              that's wrong.
+            </p>
+          )}
+          {ai.status === 'failed' && (
+            <p role="status" className="rounded-lg bg-slate-100 px-3 py-2 text-sm text-slate-700">{ai.message}</p>
+          )}
           <fieldset>
             <legend className="label">Category</legend>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -137,7 +183,7 @@ export function NewReportPage() {
                 <label key={c.value}
                   className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border px-3 text-sm ${category === c.value ? 'border-brand-600 bg-brand-50 font-semibold text-brand-800' : 'border-slate-300 bg-white'}`}>
                   <input type="radio" name="category" value={c.value} className="sr-only"
-                    checked={category === c.value} onChange={() => setCategory(c.value)} />
+                    checked={category === c.value} onChange={() => { touched.current.add('category'); setCategory(c.value) }} />
                   <span aria-hidden="true">{c.emoji}</span>
                   {c.label}
                 </label>
@@ -150,7 +196,7 @@ export function NewReportPage() {
               Severity: <strong>{severity}</strong> · {SEVERITY_LABELS[severity]}
             </label>
             <input id="severity" type="range" min={1} max={5} step={1} value={severity}
-              onChange={(e) => setSeverity(Number(e.target.value))} className="w-full accent-brand-700" />
+              onChange={(e) => { touched.current.add('severity'); setSeverity(Number(e.target.value)) }} className="w-full accent-brand-700" />
             <div className="flex justify-between text-xs text-slate-500">
               <span>Minor</span>
               <span>Dangerous</span>
@@ -160,7 +206,7 @@ export function NewReportPage() {
           <div>
             <label htmlFor="title" className="label">Title</label>
             <input id="title" className="input" required minLength={3} maxLength={120}
-              placeholder="e.g. Deep pothole near the bus stop" value={title} onChange={(e) => setTitle(e.target.value)} />
+              placeholder="e.g. Deep pothole near the bus stop" value={title} onChange={(e) => { touched.current.add('title'); setTitle(e.target.value) }} />
           </div>
 
           <div>
