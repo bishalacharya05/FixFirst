@@ -140,8 +140,9 @@ KATHMANDU = (27.7172, 85.3240)
 
 @pytest.fixture
 def post_report(client, auth_header):
-    def _post(user, *, photo: bytes | None = None, filename="photo.png", content_type="image/png", **fields):
+    def _post(user, *, photo: bytes | None = None, filename="photo.png", content_type="image/png", force=True, **fields):
         data = {
+            "force": "true" if force else "false",
             "title": "Deep pothole near the bus stop",
             "description": "About 30 cm wide",
             "category": "pothole",

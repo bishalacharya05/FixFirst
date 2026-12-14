@@ -59,6 +59,8 @@ export interface ReportDetail extends ReportSummary {
   history: HistoryEntry[]
   merged_into_id: number | null
   ai_suggested: AISuggestion | null
+  viewer_supports: boolean
+  is_assigned: boolean
   updated_at: string
   fixed_at: string | null
 }
@@ -82,3 +84,29 @@ export interface AnalyzeResponse {
 }
 
 export type SortBy = 'newest' | 'oldest' | 'severity' | 'supporters'
+
+export interface DuplicateReport extends ReportSummary {
+  distance_m: number
+}
+
+export interface AdminReportRow extends ReportSummary {
+  reporter: UserPublic
+  assignee: UserPublic | null
+  address_hint: string | null
+}
+
+export interface AdminReportPage {
+  items: AdminReportRow[]
+  total: number
+  limit: number
+  offset: number
+}
+
+export interface WorkerJob {
+  assignment_id: number
+  note: string
+  assigned_at: string
+  completed_at: string | null
+  assigned_by: UserPublic | null
+  report: ReportSummary & { description: string; address_hint: string | null }
+}

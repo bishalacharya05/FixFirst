@@ -1,6 +1,5 @@
-from typing import Annotated
-
 from enum import Enum
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, UploadFile, status
 from fastapi.exceptions import RequestValidationError
@@ -8,11 +7,13 @@ from geoalchemy2 import Geography, WKTElement
 from pydantic import ValidationError
 from sqlalchemy import cast, func, select
 
-from app.core.deps import DB, ResidentUser
+from app.core.deps import DB, OptionalUser, ResidentUser
 from app.core.rate_limit import REPORT_LIMIT, limiter, user_or_ip
-from app.models import Category, Photo, PhotoKind, Report, Status, StatusHistory
-from app.schemas.report import ReportCreate, ReportDetail, ReportPage, ReportSummary
+from app.models import Category, Photo, PhotoKind, Report, Status, StatusHistory, Support, User
+from app.schemas.report import DuplicateOut, ReportCreate, ReportDetail, ReportPage, ReportSummary
+from app.services import workflow
 from app.services.ai import AISuggestion
+from app.services.duplicates import DUPLICATE_RADIUS_M, find_duplicates
 from app.services.images import MAX_UPLOAD_BYTES, ImageTooLarge, InvalidImage, clean_image
 from app.services.storage import PhotoStorage, StorageError, get_storage
 
@@ -26,10 +27,24 @@ def to_summary(r: Report) -> ReportSummary:
     return out
 
 
-def to_detail(r: Report) -> ReportDetail:
+def to_detail(r: Report, db: DB | None = None, viewer: User | None = None) -> ReportDetail:
     out = ReportDetail.model_validate(r)
-    out.thumbnail_url = r.photos[0].url if r.photos else None
+    first = next((p for p in r.photos if p.kind == PhotoKind.report), None)
+    out.thumbnail_url = first.url if first else None
+    if db is not None:
+        out.is_assigned = workflow.active_assignment(db, r.id) is not None
+        if viewer is not None:
+            out.viewer_supports = (
+                db.scalar(select(Support.id).where(Support.user_id == viewer.id, Support.report_id == r.id)) is not None
+            )
     return out
+
+
+def get_report_or_404(db: DB, report_id: int) -> Report:
+    report = db.get(Report, report_id)
+    if report is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Report not found")
+    return report
 
 
 def read_photo(photo: UploadFile) -> bytes:
@@ -68,6 +83,7 @@ def create_report(
     ai_suggestion: Annotated[
         str | None, Form(description="JSON of the AI suggestion the user started from, if any")
     ] = None,
+    force: Annotated[bool, Form(description="Submit even if a similar report is nearby")] = False,
 ) -> ReportDetail:
     try:
         form = ReportCreate(
@@ -82,6 +98,19 @@ def create_report(
             ai_data = AISuggestion.model_validate_json(ai_suggestion).model_dump(mode="json")
         except ValidationError as exc:
             raise HTTPException(422, "ai_suggestion is not a valid suggestion") from exc
+
+    # Checked before the upload so we don't store photos for refused duplicates.
+    if not force:
+        dups = find_duplicates(db, form.category, form.latitude, form.longitude)
+        if dups:
+            raise HTTPException(
+                status.HTTP_409_CONFLICT,
+                detail={
+                    "message": f"A similar report is already open within {DUPLICATE_RADIUS_M} m. "
+                    "Support it instead, or confirm yours is a different problem.",
+                    "duplicates": [dup_out(r, d).model_dump(mode="json") for r, d in dups],
+                },
+            )
     image = read_photo(photo)
     try:
         stored = storage.upload(image, folder="fixfirst/reports")
@@ -111,7 +140,7 @@ def create_report(
         storage.delete(stored.public_id)  # don't leave an orphan photo behind
         raise
     db.refresh(report)
-    return to_detail(report)
+    return to_detail(report, db, user)
 
 
 class SortBy(str, Enum):
@@ -167,15 +196,57 @@ def list_reports(
     return ReportPage(items=[to_summary(r) for r in rows], total=total, limit=limit, offset=offset)
 
 
+def dup_out(r: Report, distance_m: float) -> DuplicateOut:
+    return DuplicateOut(**to_summary(r).model_dump(), distance_m=round(distance_m, 1))
+
+
+@router.get("/reports/duplicates", response_model=list[DuplicateOut])
+def check_duplicates(
+    db: DB,
+    category: Category,
+    latitude: Annotated[float, Query(ge=-90, le=90)],
+    longitude: Annotated[float, Query(ge=-180, le=180)],
+    exclude_id: int | None = None,
+) -> list[DuplicateOut]:
+    """Open reports of the same category within 50 m, nearest first."""
+    return [dup_out(r, d) for r, d in find_duplicates(db, category, latitude, longitude, exclude_id=exclude_id)]
+
+
 @router.get("/reports/{report_id}", response_model=ReportDetail)
-def get_report(report_id: int, db: DB) -> ReportDetail:
-    report = db.get(Report, report_id)
-    if report is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Report not found")
-    return to_detail(report)
+def get_report(report_id: int, db: DB, viewer: OptionalUser) -> ReportDetail:
+    return to_detail(get_report_or_404(db, report_id), db, viewer)
+
+
+@router.post("/reports/{report_id}/support", response_model=ReportDetail)
+def support_report(report_id: int, user: ResidentUser, db: DB) -> ReportDetail:
+    """Support (and follow) a report. Safe to call twice."""
+    report = get_report_or_404(db, report_id)
+    workflow.support(db, report, user)
+    db.commit()
+    db.refresh(report)
+    return to_detail(report, db, user)
+
+
+@router.delete("/reports/{report_id}/support", response_model=ReportDetail)
+def unsupport_report(report_id: int, user: ResidentUser, db: DB) -> ReportDetail:
+    report = get_report_or_404(db, report_id)
+    workflow.unsupport(db, report, user)
+    db.commit()
+    db.refresh(report)
+    return to_detail(report, db, user)
 
 
 @router.get("/me/reports", response_model=list[ReportSummary])
 def my_reports(user: ResidentUser, db: DB) -> list[ReportSummary]:
     rows = db.scalars(select(Report).where(Report.reporter_id == user.id).order_by(Report.created_at.desc()))
+    return [to_summary(r) for r in rows]
+
+
+@router.get("/me/following", response_model=list[ReportSummary])
+def my_following(user: ResidentUser, db: DB) -> list[ReportSummary]:
+    """Reports I support (support = follow)."""
+    rows = db.scalars(
+        select(Report).join(Support, Support.report_id == Report.id).where(Support.user_id == user.id)
+        .order_by(Support.created_at.desc())
+    )
     return [to_summary(r) for r in rows]

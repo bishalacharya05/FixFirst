@@ -10,9 +10,12 @@ export const tokenStore = {
 
 export class ApiError extends Error {
   status: number
-  constructor(status: number, message: string) {
+  /** Parsed JSON body, e.g. {detail: {message, duplicates}} for a 409 duplicate. */
+  body: unknown
+  constructor(status: number, message: string, body: unknown = null) {
     super(message)
     this.status = status
+    this.body = body
   }
 }
 
@@ -21,6 +24,7 @@ function messageFrom(body: unknown, status: number): string {
   if (body && typeof body === 'object' && 'detail' in body) {
     const d = (body as { detail: unknown }).detail
     if (typeof d === 'string') return d
+    if (d && typeof d === 'object' && 'message' in d) return String((d as { message: unknown }).message)
     if (Array.isArray(d) && d.length) {
       return d.map((e: { msg?: string }) => (e.msg ?? '').replace(/^Value error, /, '')).join('. ')
     }
@@ -59,7 +63,7 @@ export async function api<T>(path: string, opts: Options = {}): Promise<T> {
       tokenStore.clear()
       window.dispatchEvent(new Event('fixfirst:logout'))
     }
-    throw new ApiError(res.status, messageFrom(data, res.status))
+    throw new ApiError(res.status, messageFrom(data, res.status), data)
   }
   return data as T
 }

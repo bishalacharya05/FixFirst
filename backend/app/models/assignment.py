@@ -27,3 +27,4 @@ class Assignment(Base):
     completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     worker = relationship("User", foreign_keys=[worker_id], lazy="joined")
+    report = relationship("Report", lazy="joined")

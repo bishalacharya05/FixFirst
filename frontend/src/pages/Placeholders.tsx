@@ -1,14 +1,4 @@
 import { Link } from 'react-router'
-import { EmptyState } from '../components/States'
-
-export function WorkerJobsPage() {
-  return (
-    <div className="space-y-4">
-      <h1 className="text-2xl font-bold">My jobs</h1>
-      <EmptyState title="No assigned jobs">Jobs an admin assigns to you will appear here.</EmptyState>
-    </div>
-  )
-}
 
 export function NotFoundPage() {
   return (

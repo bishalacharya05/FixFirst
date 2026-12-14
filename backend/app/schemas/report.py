@@ -67,6 +67,9 @@ class ReportDetail(ReportSummary):
     history: list[HistoryOut]
     merged_into_id: int | None
     ai_suggested: dict | None = None
+    # Viewer-specific / workflow info, filled in by the route.
+    viewer_supports: bool = False
+    is_assigned: bool = False
     updated_at: datetime
     fixed_at: datetime | None
 
@@ -76,3 +79,7 @@ class ReportPage(BaseModel):
     total: int
     limit: int
     offset: int
+
+
+class DuplicateOut(ReportSummary):
+    distance_m: float

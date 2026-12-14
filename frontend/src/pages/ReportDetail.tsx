@@ -4,16 +4,21 @@ import { MapContainer, Marker, TileLayer } from 'react-leaflet'
 import { Link, useLocation, useParams } from 'react-router'
 import { api, ApiError } from '../api/client'
 import type { ReportDetail } from '../api/types'
+import { useAuth } from '../auth/useAuth'
+import { AdminActions } from '../components/AdminActions'
 import { CategoryTag, SeverityMeter, StatusBadge } from '../components/Badges'
+import { SupportButton } from '../components/SupportButton'
 import { ErrorState, Spinner } from '../components/States'
 import { categoryLabel, cldResize, statusInfo, timeAgo } from '../lib/labels'
 import { OSM_ATTRIBUTION, OSM_TILES, pinIcon } from '../lib/map'
 
 export function ReportDetailPage() {
   const { id } = useParams()
-  const justCreated = (useLocation().state as { justCreated?: boolean } | null)?.justCreated
+  const navState = useLocation().state as { justCreated?: boolean; supported?: boolean } | null
+  const { user } = useAuth()
   const q = useQuery({
-    queryKey: ['report', Number(id)],
+    // viewer-specific fields (viewer_supports), so the key includes who is looking
+    queryKey: ['report', Number(id), user?.id ?? null],
     queryFn: () => api<ReportDetail>(`/api/reports/${id}`),
     enabled: !!id && /^\d+$/.test(id),
   })
@@ -37,7 +42,12 @@ export function ReportDetailPage() {
 
   return (
     <article className="mx-auto max-w-3xl space-y-4">
-      {justCreated && (
+      {navState?.supported && (
+        <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900">
+          👍 Thanks! You're now supporting and following this report instead of filing a duplicate.
+        </div>
+      )}
+      {navState?.justCreated && (
         <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900">
           ✅ Thanks! Your report was submitted.
         </div>
@@ -62,8 +72,12 @@ export function ReportDetailPage() {
         <p className="text-sm text-slate-500">
           Reported by {r.reporter.full_name} · {timeAgo(r.created_at)} · {r.supporter_count} supporter
           {r.supporter_count === 1 ? '' : 's'}
+          {r.is_assigned && r.status === 'in_progress' && ' · 👷 assigned to a field crew'}
         </p>
+        <SupportButton report={r} />
       </header>
+
+      {user?.role === 'admin' && <AdminActions report={r} />}
 
       {photos.map((p) => (
         <a key={p.id} href={p.url} target="_blank" rel="noreferrer" className="block">
@@ -120,7 +134,9 @@ export function ReportDetailPage() {
           {r.history.map((h) => (
             <li key={h.id} className="relative">
               <span className="absolute top-1.5 -left-[1.3rem] size-2.5 rounded-full bg-brand-700" aria-hidden="true" />
-              <p className="text-sm font-medium">{statusInfo(h.to_status).label}</p>
+              <p className="text-sm font-medium">
+                {h.from_status === h.to_status ? 'Update' : statusInfo(h.to_status).label}
+              </p>
               <p className="text-xs text-slate-500">
                 {new Date(h.created_at).toLocaleString()} {h.changer && `· by ${h.changer.full_name}`}
               </p>

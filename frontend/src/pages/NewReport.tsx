@@ -1,8 +1,9 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router'
-import { api } from '../api/client'
-import type { AISuggestion, AnalyzeResponse, Category, ReportDetail } from '../api/types'
+import { api, ApiError } from '../api/client'
+import type { AISuggestion, AnalyzeResponse, Category, DuplicateReport, ReportDetail } from '../api/types'
+import { DuplicatePanel } from '../components/DuplicatePanel'
 import { MapPicker, type LatLng } from '../components/MapPicker'
 import { ErrorState } from '../components/States'
 import { prepareImage } from '../lib/image'
@@ -24,6 +25,24 @@ export function NewReportPage() {
   const [description, setDescription] = useState('')
   const [addressHint, setAddressHint] = useState('')
   const [formError, setFormError] = useState<string | null>(null)
+
+  // Duplicate check: same category within 50 m, re-run when category or pin changes.
+  const [confirmedDifferent, setConfirmedDifferent] = useState(false)
+  // Duplicates the server returned with a 409, valid only for the category + pin they were found for.
+  const [serverDupState, setServerDups] = useState<{ key: string; list: DuplicateReport[] } | null>(null)
+  const dupKey = category && location ? [category, location.lat.toFixed(5), location.lng.toFixed(5)] : null
+  const dupQuery = useQuery({
+    queryKey: ['duplicates', ...(dupKey ?? [])],
+    queryFn: () =>
+      api<DuplicateReport[]>(
+        `/api/reports/duplicates?${new URLSearchParams({ category, latitude: String(location!.lat), longitude: String(location!.lng) })}`,
+      ),
+    enabled: dupKey !== null,
+    staleTime: 30_000,
+  })
+  const dupKeyStr = dupKey?.join('|') ?? ''
+  const serverDups = serverDupState?.key === dupKeyStr ? serverDupState.list : null
+  const duplicates = serverDups ?? dupQuery.data ?? []
 
   // AI suggestion: fills only fields the user hasn't touched; never blocks the form.
   type AIState = { status: 'idle' | 'loading' | 'done' | 'failed'; suggestion?: AISuggestion; message?: string }
@@ -86,12 +105,20 @@ export function NewReportPage() {
       fd.append('longitude', String(location!.lng))
       if (addressHint.trim()) fd.append('address_hint', addressHint.trim())
       if (ai.suggestion) fd.append('ai_suggestion', JSON.stringify(ai.suggestion))
+      fd.append('force', confirmedDifferent ? 'true' : 'false')
       return api<ReportDetail>('/api/reports', { method: 'POST', form: fd })
     },
     onSuccess: (report) => {
       qc.invalidateQueries({ queryKey: ['reports'] })
-      qc.setQueryData(['report', report.id], report)
       navigate(`/reports/${report.id}`, { replace: true, state: { justCreated: true } })
+    },
+    onError: (err) => {
+      // The server re-checks duplicates; show its list if one appeared meanwhile.
+      const detail = err instanceof ApiError && err.status === 409 ? (err.body as { detail?: { duplicates?: DuplicateReport[] } })?.detail : null
+      if (detail?.duplicates?.length) {
+        setServerDups({ key: dupKeyStr, list: detail.duplicates })
+        setConfirmedDifferent(false)
+      }
     },
   })
 
@@ -102,6 +129,10 @@ export function NewReportPage() {
       .join(', ')
     if (missing) {
       setFormError(`Please add ${missing}.`)
+      return
+    }
+    if (duplicates.length > 0 && !confirmedDifferent) {
+      setFormError('A similar report is open nearby. Support it, or tick "My report is a different problem".')
       return
     }
     setFormError(null)
@@ -220,8 +251,13 @@ export function NewReportPage() {
           </div>
         </section>
 
+        {duplicates.length > 0 && (
+          <DuplicatePanel duplicates={duplicates} confirmedDifferent={confirmedDifferent}
+            onConfirmDifferent={setConfirmedDifferent} />
+        )}
+
         {formError && <ErrorState message={formError} />}
-        {submit.isError && <ErrorState message={submit.error.message} />}
+        {submit.isError && !serverDups && <ErrorState message={submit.error.message} />}
 
         <button type="submit" disabled={submit.isPending || preparing} className="btn-primary w-full sm:w-auto">
           {submit.isPending ? 'Sending report…' : 'Submit report'}
