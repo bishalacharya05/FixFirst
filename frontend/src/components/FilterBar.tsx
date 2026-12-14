@@ -44,6 +44,7 @@ export function FilterBar({
             Sort
             <select className="input min-h-9 w-auto py-0 text-sm" value={filters.sort}
               onChange={(e) => update({ sort: e.target.value as SortBy })}>
+              <option value="priority">Highest priority</option>
               <option value="newest">Newest</option>
               <option value="oldest">Oldest</option>
               <option value="severity">Most severe</option>

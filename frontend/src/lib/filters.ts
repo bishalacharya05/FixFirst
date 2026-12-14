@@ -11,7 +11,7 @@ export interface ReportFilters {
   sort: SortBy
 }
 
-const SORTS: SortBy[] = ['newest', 'oldest', 'severity', 'supporters']
+const SORTS: SortBy[] = ['newest', 'oldest', 'severity', 'supporters', 'priority']
 const validCats = new Set(CATEGORIES.map((c) => c.value))
 const validStatuses = new Set(STATUSES.map((s) => s.value))
 

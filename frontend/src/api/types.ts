@@ -49,6 +49,15 @@ export interface ReportSummary {
   supporter_count: number
   created_at: string
   thumbnail_url: string | null
+  priority: Priority | null
+}
+
+export interface Priority {
+  score: number
+  severity_points: number
+  support_points: number
+  age_points: number
+  days_open: number
 }
 
 export interface ReportDetail extends ReportSummary {
@@ -83,7 +92,7 @@ export interface AnalyzeResponse {
   message: string | null
 }
 
-export type SortBy = 'newest' | 'oldest' | 'severity' | 'supporters'
+export type SortBy = 'newest' | 'oldest' | 'severity' | 'supporters' | 'priority'
 
 export interface DuplicateReport extends ReportSummary {
   distance_m: number
@@ -109,4 +118,15 @@ export interface WorkerJob {
   completed_at: string | null
   assigned_by: UserPublic | null
   report: ReportSummary & { description: string; address_hint: string | null }
+}
+
+export interface Stats {
+  by_status: Record<Status, number>
+  open_total: number
+  fixed_last_30_days: number
+  avg_days_to_fix: number | null
+  merged_total: number
+  open_by_category: { category: Category; count: number }[]
+  weekly: { week_start: string; reported: number; fixed: number }[]
+  top_priority: ReportSummary[]
 }

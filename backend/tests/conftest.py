@@ -181,6 +181,7 @@ def make_report(db, make_user):
         supporters: int = 0,
         reporter: User | None = None,
         merged_into: Report | None = None,
+        fixed_days_ago: float | None = None,
     ) -> Report:
         if reporter is None:
             if not default_reporter:
@@ -197,6 +198,7 @@ def make_report(db, make_user):
             supporter_count=supporters,
             created_at=datetime.now(UTC) - timedelta(days=days_old),
             merged_into_id=merged_into.id if merged_into else None,
+            fixed_at=datetime.now(UTC) - timedelta(days=fixed_days_ago) if fixed_days_ago is not None else None,
         )
         r.photos.append(Photo(uploaded_by=reporter.id, kind=PhotoKind.report, url="https://x.test/p.jpg", cloudinary_public_id="p"))
         db.add(r)

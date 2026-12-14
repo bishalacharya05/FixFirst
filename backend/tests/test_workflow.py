@@ -231,7 +231,8 @@ def test_admin_queue_order_and_assignee(client, admin, worker, auth_header, make
     make_report(title="new-severe", severity=5)
     assign(client, h, v.id, worker.id)
     page = client.get("/api/admin/reports", headers=h).json()
-    assert [x["title"] for x in page["items"]] == ["new-severe", "new-mild", "verified", "fixed"]
+    # priority: new-severe 50, verified (sev 3) 30, new-mild 10; fixed always last
+    assert [x["title"] for x in page["items"]] == ["new-severe", "verified", "new-mild", "fixed"]
     row = next(x for x in page["items"] if x["title"] == "verified")
     assert row["assignee"]["id"] == worker.id and row["status"] == "in_progress"
     only_new = client.get("/api/admin/reports?status=reported", headers=h).json()

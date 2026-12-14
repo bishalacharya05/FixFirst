@@ -2,6 +2,7 @@ import { Link } from 'react-router'
 import type { ReportSummary } from '../api/types'
 import { cldResize, timeAgo } from '../lib/labels'
 import { CategoryTag, SeverityMeter, StatusBadge } from './Badges'
+import { PriorityPill } from './charts/PriorityBreakdown'
 
 export function ReportCard({ report }: { report: ReportSummary }) {
   return (
@@ -22,6 +23,7 @@ export function ReportCard({ report }: { report: ReportSummary }) {
         <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
           <CategoryTag category={report.category} />
           <SeverityMeter severity={report.severity} />
+          <PriorityPill priority={report.priority} />
         </div>
         <p className="mt-1 text-xs text-slate-500">
           {timeAgo(report.created_at)} · {report.supporter_count} supporter{report.supporter_count === 1 ? '' : 's'}

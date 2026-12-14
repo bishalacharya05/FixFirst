@@ -35,3 +35,16 @@
 @utility card {
   @apply rounded-xl border border-slate-200 bg-white p-4 shadow-sm;
 }
+
+/* Chart tokens (validated palette: blue / orange / aqua, all-pairs CVD-safe). */
+.viz-root {
+  --surface-1: #ffffff;
+  --text-primary: #191919;
+  --text-secondary: #666666;
+  --grid: #e7e7e7;
+  --baseline: #c2c2c2;
+  --series-1: #257de0;
+  --series-2: #f47230;
+  --series-3: #00b894;
+  --track: #efefef;
+}

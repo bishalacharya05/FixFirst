@@ -8,6 +8,7 @@ import { useAuth } from '../auth/useAuth'
 import { AdminActions } from '../components/AdminActions'
 import { CategoryTag, SeverityMeter, StatusBadge } from '../components/Badges'
 import { SupportButton } from '../components/SupportButton'
+import { PriorityBreakdown } from '../components/charts/PriorityBreakdown'
 import { ErrorState, Spinner } from '../components/States'
 import { categoryLabel, cldResize, statusInfo, timeAgo } from '../lib/labels'
 import { OSM_ATTRIBUTION, OSM_TILES, pinIcon } from '../lib/map'
@@ -76,6 +77,12 @@ export function ReportDetailPage() {
         </p>
         <SupportButton report={r} />
       </header>
+
+      {r.priority && !r.merged_into_id && (
+        <section className="card">
+          <PriorityBreakdown priority={r.priority} fixed={r.status === 'fixed'} />
+        </section>
+      )}
 
       {user?.role === 'admin' && <AdminActions report={r} />}
 

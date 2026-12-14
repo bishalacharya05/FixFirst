@@ -10,8 +10,8 @@ from sqlalchemy import cast, func, select
 from app.core.deps import DB, OptionalUser, ResidentUser
 from app.core.rate_limit import REPORT_LIMIT, limiter, user_or_ip
 from app.models import Category, Photo, PhotoKind, Report, Status, StatusHistory, Support, User
-from app.schemas.report import DuplicateOut, ReportCreate, ReportDetail, ReportPage, ReportSummary
-from app.services import workflow
+from app.schemas.report import DuplicateOut, PriorityOut, ReportCreate, ReportDetail, ReportPage, ReportSummary
+from app.services import priority, workflow
 from app.services.ai import AISuggestion
 from app.services.duplicates import DUPLICATE_RADIUS_M, find_duplicates
 from app.services.images import MAX_UPLOAD_BYTES, ImageTooLarge, InvalidImage, clean_image
@@ -20,10 +20,15 @@ from app.services.storage import PhotoStorage, StorageError, get_storage
 router = APIRouter(prefix="/api", tags=["reports"])
 
 
+def priority_out(r: Report) -> PriorityOut:
+    return PriorityOut(**priority.for_report(r).__dict__)
+
+
 def to_summary(r: Report) -> ReportSummary:
     out = ReportSummary.model_validate(r)
     first = next((p for p in r.photos if p.kind == PhotoKind.report), None)
     out.thumbnail_url = first.url if first else None
+    out.priority = priority_out(r)
     return out
 
 
@@ -31,6 +36,7 @@ def to_detail(r: Report, db: DB | None = None, viewer: User | None = None) -> Re
     out = ReportDetail.model_validate(r)
     first = next((p for p in r.photos if p.kind == PhotoKind.report), None)
     out.thumbnail_url = first.url if first else None
+    out.priority = priority_out(r)
     if db is not None:
         out.is_assigned = workflow.active_assignment(db, r.id) is not None
         if viewer is not None:
@@ -148,9 +154,11 @@ class SortBy(str, Enum):
     oldest = "oldest"
     severity = "severity"
     supporters = "supporters"
+    priority = "priority"
 
 
 SORTS = {
+    SortBy.priority: (priority.sql_score().desc(), Report.created_at.asc()),
     SortBy.newest: (Report.created_at.desc(),),
     SortBy.oldest: (Report.created_at.asc(),),
     SortBy.severity: (Report.severity.desc(), Report.created_at.desc()),

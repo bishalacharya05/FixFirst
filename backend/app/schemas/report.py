@@ -42,6 +42,16 @@ class HistoryOut(BaseModel):
     changer: UserPublic | None = None
 
 
+class PriorityOut(BaseModel):
+    """Score 0-100 and how it was built (see app/services/priority.py)."""
+
+    score: float
+    severity_points: float
+    support_points: float
+    age_points: float
+    days_open: int
+
+
 class ReportSummary(BaseModel):
     """Light version for lists and map markers."""
 
@@ -57,6 +67,7 @@ class ReportSummary(BaseModel):
     supporter_count: int
     created_at: datetime
     thumbnail_url: str | None = None
+    priority: PriorityOut | None = None
 
 
 class ReportDetail(ReportSummary):

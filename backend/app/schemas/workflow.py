@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, StringConstraints
@@ -51,3 +51,25 @@ class WorkerJob(BaseModel):
     completed_at: datetime | None
     assigned_by: UserPublic | None
     report: JobReport
+
+
+class CategoryCount(BaseModel):
+    category: str
+    count: int
+
+
+class WeekPoint(BaseModel):
+    week_start: date
+    reported: int
+    fixed: int
+
+
+class StatsOut(BaseModel):
+    by_status: dict[str, int]
+    open_total: int
+    fixed_last_30_days: int
+    avg_days_to_fix: float | None
+    merged_total: int
+    open_by_category: list[CategoryCount]
+    weekly: list[WeekPoint]
+    top_priority: list[ReportSummary]

@@ -1,0 +1,39 @@
+# Render Blueprint for the FixFirst API (free plan).
+# The free plan has no pre-deploy step, so migrations run at start-up.
+services:
+  - type: web
+    name: fixfirst-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips='*'
+    healthCheckPath: /api/health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.7
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRE_MINUTES
+        value: "1440"
+      # Values below are asked for when the Blueprint is first created.
+      - key: DATABASE_URL           # Neon pooled connection string
+        sync: false
+      - key: DATABASE_URL_UNPOOLED  # Neon direct connection string (migrations)
+        sync: false
+      - key: CORS_ORIGINS           # e.g. https://fixfirst.vercel.app
+        sync: false
+      - key: APP_URL                # same Vercel URL
+        sync: false
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+      - key: AI_API_KEY             # OpenRouter key
+        sync: false
+      - key: AI_MODEL
+        value: google/gemma-4-31b-it:free
+      - key: AI_FALLBACK_MODELS
+        value: google/gemma-4-26b-a4b-it:free,nvidia/nemotron-3.5-super-vl:free
