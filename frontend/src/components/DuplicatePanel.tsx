@@ -36,7 +36,7 @@ export function DuplicatePanel({
         <div>
           <h2 className="text-lg font-semibold tracking-tight text-amber-950">Someone may have reported this already</h2>
           <p className="mt-1 text-sm text-amber-900">
-        {duplicates.length === 1 ? 'This open report is' : 'These open reports are'} the same category within 50 m.
+        {duplicates.length === 1 ? 'This open report is' : 'These open reports are'} the same category within 100 m.
             Supporting an existing report raises its priority, which is usually faster than a new one.
           </p>
         </div>

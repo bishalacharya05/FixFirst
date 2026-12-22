@@ -6,7 +6,7 @@ Residents report local problems (potholes, broken streetlights, water leaks, gar
 
 - **A public feed, like a social network:** every report is a post (who, when, where, photo). Anyone can read it; residents support posts, and anyone logged in can comment ("still not fixed!"). Replies from admins and field crews are marked as official.
 - **Report in under a minute:** take a photo, drop a pin (or "use my location"), add a short note. An AI model suggests the category, severity and title. You can edit them, and the form still works if the AI is down.
-- **No duplicate pile-ups:** if the same kind of problem is already open within 50 m, you're offered the existing report to support instead.
+- **No duplicate pile-ups:** if the same kind of problem is already open within 100 m, you're offered the existing report to support instead.
 - **A clear workflow:** Reported → Verified → In progress → Fixed. Every change is kept in the history.
 - **Priority you can explain:** each report has a score out of 100, and the page shows how it was calculated.
 - **Map view** with filters.

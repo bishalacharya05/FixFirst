@@ -1,4 +1,4 @@
-"""Duplicate detection: same category within 50 m and not yet fixed."""
+"""Duplicate detection: same category within 100 m and not yet fixed."""
 
 import pytest
 
@@ -17,20 +17,26 @@ def dup_ids(client, category="pothole", lat=LAT, lng=LNG, **extra):
     return [d["id"] for d in r.json()]
 
 
-def test_finds_same_category_within_50m(client, make_report):
+def test_finds_same_category_within_100m(client, make_report):
     near = make_report(lat=LAT + 30 * M)
     assert dup_ids(client) == [near.id]
     d = client.get("/api/reports/duplicates", params={"category": "pothole", "latitude": LAT, "longitude": LNG}).json()[0]
     assert d["distance_m"] == pytest.approx(30, abs=1)
 
 
-def test_ignores_reports_just_outside_50m(client, make_report):
-    make_report(lat=LAT + 55 * M)
+def test_ignores_reports_just_outside_100m(client, make_report):
+    make_report(lat=LAT + 105 * M)
     assert dup_ids(client) == []
 
 
-def test_boundary_49m_included(client, make_report):
-    r = make_report(lat=LAT + 49 * M)
+def test_boundary_99m_included(client, make_report):
+    r = make_report(lat=LAT + 99 * M)
+    assert dup_ids(client) == [r.id]
+
+
+def test_pins_72m_apart_match(client, make_report):
+    """Two residents pinning the same pothole ~70 m apart (a real case the old 50 m missed)."""
+    r = make_report(lat=LAT + 72 * M)
     assert dup_ids(client) == [r.id]
 
 

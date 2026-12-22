@@ -1,4 +1,4 @@
-"""Duplicate detection: same category, within 50 m, not fixed, not merged."""
+"""Duplicate detection: same category, within 100 m, not fixed, not merged."""
 
 from geoalchemy2 import Geography
 from sqlalchemy import cast, func, select
@@ -6,7 +6,9 @@ from sqlalchemy.orm import Session
 
 from app.models import Category, Report, Status
 
-DUPLICATE_RADIUS_M = 50
+# Pins are dropped by hand or from phone GPS, so two people reporting the same problem
+# are often 50-100 m apart. 100 m catches those; "Mine is different" covers false alarms.
+DUPLICATE_RADIUS_M = 100
 
 
 def point(lat: float, lng: float):

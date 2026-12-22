@@ -43,7 +43,7 @@ export function NewReportPage() {
   const [addressHint, setAddressHint] = useState(() => params.get('address')?.slice(0, 200) ?? '')
   const [formError, setFormError] = useState<string | null>(null)
 
-  // Duplicate check: same category within 50 m, re-run when category or pin changes.
+  // Duplicate check: same category within 100 m, re-run when category or pin changes.
   const [confirmedDifferent, setConfirmedDifferent] = useState(false)
   // Duplicates the server returned with a 409, valid only for the category + pin they were found for.
   const [serverDupState, setServerDups] = useState<{ key: string; list: DuplicateReport[] } | null>(null)

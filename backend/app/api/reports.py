@@ -226,7 +226,7 @@ def check_duplicates(
     longitude: Annotated[float, Query(ge=-180, le=180)],
     exclude_id: int | None = None,
 ) -> list[DuplicateOut]:
-    """Open reports of the same category within 50 m, nearest first."""
+    """Open reports of the same category within 100 m, nearest first."""
     return [dup_out(r, d) for r, d in find_duplicates(db, category, latitude, longitude, exclude_id=exclude_id)]
 
 

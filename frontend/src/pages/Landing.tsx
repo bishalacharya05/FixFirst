@@ -519,7 +519,7 @@ function HowItWorks() {
 
 const FEATURES: { icon: LucideIcon; title: string; text: string }[] = [
   { icon: Sparkles, title: 'Photo-first, with AI help', text: 'Start with a picture. AI suggests a title, category and severity. You stay in control and can edit everything.' },
-  { icon: CopyCheck, title: 'No duplicate reports', text: 'Same kind of problem within 50 metres? You are offered the existing report to support instead.' },
+  { icon: CopyCheck, title: 'No duplicate reports', text: 'Same kind of problem within 100 metres? You are offered the existing report to support instead.' },
   { icon: Zap, title: 'A priority you can read', text: 'Severity, neighbour support and days waiting add up to one score, and every report shows how it was worked out.' },
   { icon: ImageUp, title: 'Proof of every fix', text: 'A job cannot be closed without a completion photo, so "fixed" really means fixed.' },
   { icon: MapPinned, title: 'Map and feed', text: 'Scroll reports like a social feed, or switch to the map to see what is broken near you.' },
