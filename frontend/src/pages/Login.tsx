@@ -1,13 +1,9 @@
+import { LogIn } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
-import { homeFor, useAuth } from '../auth/useAuth'
+import { afterLogin, useAuth } from '../auth/useAuth'
 import { ErrorState } from '../components/States'
-
-const DEMO = [
-  { label: 'Resident', email: 'resident@fixfirst.demo' },
-  { label: 'Admin', email: 'admin@fixfirst.demo' },
-  { label: 'Field worker', email: 'worker@fixfirst.demo' },
-]
+import { FeaturedIcon } from '../components/ui'
 
 export function LoginPage() {
   const { login } = useAuth()
@@ -18,12 +14,13 @@ export function LoginPage() {
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
-  async function doLogin(e: string, p: string) {
+  async function onSubmit(e: FormEvent) {
+    e.preventDefault()
     setBusy(true)
     setError(null)
     try {
-      const user = await login(e, p)
-      navigate(from ?? homeFor(user), { replace: true })
+      const user = await login(email, password)
+      navigate(afterLogin(user, from), { replace: true })
     } catch (err) {
       setError((err as Error).message)
     } finally {
@@ -31,26 +28,21 @@ export function LoginPage() {
     }
   }
 
-  function onSubmit(e: FormEvent) {
-    e.preventDefault()
-    void doLogin(email, password)
-  }
-
   return (
-    <div className="mx-auto max-w-sm">
-      <h1 className="text-2xl font-bold">Log in</h1>
-      <form onSubmit={onSubmit} className="card mt-4 space-y-4">
+    <div className="mx-auto max-w-md py-4 lg:py-10">
+      <form onSubmit={(e) => void onSubmit(e)} className="card space-y-5 sm:p-8">
         <div>
-          <label htmlFor="email" className="label">
-            Email
-          </label>
-          <input id="email" type="email" autoComplete="email" required className="input"
+          <FeaturedIcon icon={LogIn} tone="ink" size="lg" />
+          <h1 className="mt-5 text-3xl font-semibold tracking-tight">Welcome back</h1>
+          <p className="mt-1 text-slate-500">Log in to report and follow problems.</p>
+        </div>
+        <div>
+          <label htmlFor="email" className="label">Email</label>
+          <input id="email" type="email" autoComplete="email" required className="input" placeholder="you@example.com"
             value={email} onChange={(e) => setEmail(e.target.value)} />
         </div>
         <div>
-          <label htmlFor="password" className="label">
-            Password
-          </label>
+          <label htmlFor="password" className="label">Password</label>
           <input id="password" type="password" autoComplete="current-password" required className="input"
             value={password} onChange={(e) => setPassword(e.target.value)} />
         </div>
@@ -58,26 +50,10 @@ export function LoginPage() {
         <button type="submit" disabled={busy} className="btn-primary w-full">
           {busy ? 'Logging in…' : 'Log in'}
         </button>
-        <p className="text-center text-sm text-slate-600">
-          New here?{' '}
-          <Link to="/register" className="font-medium text-brand-700 underline">
-            Create an account
-          </Link>
+        <p className="text-center text-sm text-slate-500">
+          New here? <Link to="/register" className="link">Create an account</Link>
         </p>
       </form>
-
-      <div className="card mt-4">
-        <p className="text-sm font-medium">Try a demo account</p>
-        <p className="text-xs text-slate-500">Password for all: demo1234</p>
-        <div className="mt-3 grid grid-cols-3 gap-2">
-          {DEMO.map((d) => (
-            <button key={d.email} type="button" disabled={busy} className="btn-secondary px-2 text-xs"
-              onClick={() => void doLogin(d.email, 'demo1234')}>
-              {d.label}
-            </button>
-          ))}
-        </div>
-      </div>
     </div>
   )
 }

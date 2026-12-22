@@ -4,7 +4,9 @@ import { api } from '../api/client'
 import type { DuplicateReport, ReportDetail } from '../api/types'
 import { cldResize, timeAgo } from '../lib/labels'
 import { SeverityMeter, StatusBadge } from './Badges'
+import { CopyCheck, ThumbsUp } from 'lucide-react'
 import { ErrorState } from './States'
+import { FeaturedIcon } from './ui'
 
 /** "Someone already reported this nearby": support theirs, or confirm yours is different. */
 export function DuplicatePanel({
@@ -28,18 +30,21 @@ export function DuplicatePanel({
   })
 
   return (
-    <section className="rounded-xl border-2 border-amber-300 bg-amber-50 p-4" aria-live="polite">
-      <h2 className="font-semibold text-amber-950">
-        Someone may have reported this already
-      </h2>
-      <p className="mt-1 text-sm text-amber-900">
+    <section className="rounded-3xl bg-amber-50 p-5 ring-2 ring-amber-200 sm:p-6" aria-live="polite">
+      <div className="flex items-start gap-3">
+        <FeaturedIcon icon={CopyCheck} tone="amber" />
+        <div>
+          <h2 className="text-lg font-semibold tracking-tight text-amber-950">Someone may have reported this already</h2>
+          <p className="mt-1 text-sm text-amber-900">
         {duplicates.length === 1 ? 'This open report is' : 'These open reports are'} the same category within 50 m.
-        Supporting an existing report raises its priority, which is usually faster than a new one.
-      </p>
-      <ul className="mt-3 space-y-2">
+            Supporting an existing report raises its priority, which is usually faster than a new one.
+          </p>
+        </div>
+      </div>
+      <ul className="mt-4 space-y-2">
         {duplicates.map((d) => (
-          <li key={d.id} className="flex gap-3 rounded-lg bg-white p-2 shadow-sm">
-            <div className="size-16 shrink-0 overflow-hidden rounded bg-slate-100">
+          <li key={d.id} className="flex flex-wrap items-center gap-3 rounded-2xl bg-white p-2.5 sm:flex-nowrap">
+            <div className="size-16 shrink-0 overflow-hidden rounded-xl bg-field">
               {d.thumbnail_url && <img src={cldResize(d.thumbnail_url, 128, 128)} alt="" className="size-full object-cover" />}
             </div>
             <div className="min-w-0 flex-1">
@@ -52,16 +57,17 @@ export function DuplicatePanel({
                 <span>{Math.round(d.distance_m)} m away · {timeAgo(d.created_at)} · {d.supporter_count} supporters</span>
               </div>
             </div>
-            <button type="button" className="btn-primary self-center px-3 text-xs" disabled={supportIt.isPending}
+            <button type="button" className="btn-primary btn-sm w-full sm:w-auto" disabled={supportIt.isPending}
               onClick={() => supportIt.mutate(d.id)}>
+              <ThumbsUp className="size-3.5" aria-hidden="true" />
               {supportIt.isPending && supportIt.variables === d.id ? 'Supporting…' : 'Support this'}
             </button>
           </li>
         ))}
       </ul>
       {supportIt.isError && <div className="mt-2"><ErrorState message={supportIt.error.message} /></div>}
-      <label className="mt-3 flex items-start gap-2 text-sm text-amber-950">
-        <input type="checkbox" className="mt-0.5 size-4 accent-brand-700" checked={confirmedDifferent}
+      <label className="mt-4 flex cursor-pointer items-start gap-3 rounded-2xl bg-white/60 px-4 py-3 text-sm text-amber-950">
+        <input type="checkbox" className="mt-0.5 size-4 accent-brand-600" checked={confirmedDifferent}
           onChange={(e) => onConfirmDifferent(e.target.checked)} />
         My report is a different problem. Submit it anyway.
       </label>

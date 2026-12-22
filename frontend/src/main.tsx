@@ -5,18 +5,24 @@ import { BrowserRouter, Route, Routes } from 'react-router'
 import { ApiError } from './api/client'
 import { AuthProvider } from './auth/AuthContext'
 import { RequireRole } from './auth/RequireRole'
-import { Layout } from './components/Layout'
+import { PanelLayout } from './components/PanelLayout'
+import { SiteLayout } from './components/SiteLayout'
 import 'leaflet/dist/leaflet.css'
 import './index.css'
+import { AccountPage } from './pages/Account'
+import { AdminReportPage } from './pages/admin/AdminReport'
 import { AdminDashboard } from './pages/admin/Dashboard'
+import { AdminReportsPage } from './pages/admin/Reports'
+import { AdminWorkersPage } from './pages/admin/Workers'
 import { HomePage } from './pages/Home'
+import { LandingPage } from './pages/Landing'
 import { LoginPage } from './pages/Login'
 import { MyReportsPage } from './pages/MyReports'
 import { NewReportPage } from './pages/NewReport'
 import { NotFoundPage } from './pages/Placeholders'
-import { WorkerJobsPage } from './pages/worker/Jobs'
-import { ReportDetailPage } from './pages/ReportDetail'
 import { RegisterPage } from './pages/Register'
+import { ReportDetailPage } from './pages/ReportDetail'
+import { WorkerJobsPage } from './pages/worker/Jobs'
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -34,22 +40,39 @@ createRoot(document.getElementById('root')!).render(
       <AuthProvider>
         <BrowserRouter>
           <Routes>
-            <Route element={<Layout />}>
-              <Route index element={<HomePage />} />
+            {/* Public site: landing page, then the feed residents use */}
+            <Route element={<SiteLayout />}>
+              <Route index element={<LandingPage />} />
+              <Route path="feed" element={<HomePage />} />
               <Route path="login" element={<LoginPage />} />
               <Route path="register" element={<RegisterPage />} />
               <Route path="reports/:id" element={<ReportDetailPage />} />
               <Route element={<RequireRole roles={['resident']} />}>
                 <Route path="my" element={<MyReportsPage />} />
                 <Route path="reports/new" element={<NewReportPage />} />
-              </Route>
-              <Route element={<RequireRole roles={['admin']} />}>
-                <Route path="admin" element={<AdminDashboard />} />
-              </Route>
-              <Route element={<RequireRole roles={['worker']} />}>
-                <Route path="worker" element={<WorkerJobsPage />} />
+                <Route path="account" element={<AccountPage />} />
               </Route>
               <Route path="*" element={<NotFoundPage />} />
+            </Route>
+
+            {/* Admin panel */}
+            <Route element={<RequireRole roles={['admin']} />}>
+              <Route path="admin" element={<PanelLayout panel="admin" />}>
+                <Route index element={<AdminDashboard />} />
+                <Route path="reports" element={<AdminReportsPage />} />
+                <Route path="reports/:id" element={<AdminReportPage />} />
+                <Route path="workers" element={<AdminWorkersPage />} />
+                <Route path="account" element={<AccountPage />} />
+              </Route>
+            </Route>
+
+            {/* Field worker panel */}
+            <Route element={<RequireRole roles={['worker']} />}>
+              <Route path="worker" element={<PanelLayout panel="worker" />}>
+                <Route index element={<WorkerJobsPage />} />
+                <Route path="done" element={<WorkerJobsPage done />} />
+                <Route path="account" element={<AccountPage />} />
+              </Route>
             </Route>
           </Routes>
         </BrowserRouter>

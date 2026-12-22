@@ -1,11 +1,49 @@
 @import "tailwindcss";
 
 @theme {
-  --color-brand-50: #f0fdfa;
-  --color-brand-100: #ccfbf1;
-  --color-brand-600: #0d9488;
-  --color-brand-700: #0f766e;
-  --color-brand-800: #115e59;
+  --font-sans: "Inter", "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  /* Civic Blue: primary brand, links, active states */
+  --color-brand-25: #f5f9ff;
+  --color-brand-50: #eef4ff;
+  --color-brand-100: #dbe7fd;
+  --color-brand-200: #bcd3fb;
+  --color-brand-300: #8fb5f7;
+  --color-brand-400: #5a8ff0;
+  --color-brand-500: #346ee6;
+  --color-brand-600: #1f56cc;
+  --color-brand-700: #1a45a6;
+  --color-brand-800: #1b3c85;
+  --color-brand-900: #1b346b;
+
+  /* Safety Amber: the main call to action ("Report a problem") */
+  --color-accent-50: #fff8eb;
+  --color-accent-100: #feecc7;
+  --color-accent-300: #fcd273;
+  --color-accent-400: #fbbd3c;
+  --color-accent-500: #f5a524;
+  --color-accent-600: #e08a0b;
+  --color-accent-700: #b86a08;
+
+  /* Navy: dark surfaces (header, landing page) */
+  --color-navy-500: #3d5078;
+  --color-navy-600: #2f4166;
+  --color-navy-700: #213150;
+  --color-navy-800: #16233a;
+  --color-navy-850: #121d31;
+  --color-navy-900: #0f1a2c;
+  --color-navy-950: #0a1220;
+
+  /* Surfaces */
+  --color-canvas: #eef2f7;
+  --color-field: #f1f4f8;
+  --color-field-hover: #e8edf3;
+  --color-ink: #142037;
+}
+
+:root {
+  --ink-gradient: linear-gradient(135deg, #22335a 0%, #16233c 48%, #0d1628 100%);
+  --ink-gradient-hover: linear-gradient(135deg, #2a3d68 0%, #1c2b48 48%, #111c31 100%);
 }
 
 @layer base {
@@ -13,27 +51,92 @@
     -webkit-tap-highlight-color: transparent;
   }
   body {
-    @apply bg-slate-50 text-slate-900 antialiased;
+    @apply bg-white font-sans text-slate-900 antialiased;
   }
 }
 
+/* ---------- Buttons: pill-shaped ---------- */
 @utility btn {
-  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 disabled:cursor-not-allowed disabled:opacity-60;
+  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold whitespace-nowrap transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 disabled:cursor-not-allowed disabled:opacity-60;
 }
 @utility btn-primary {
-  @apply btn bg-brand-700 text-white hover:bg-brand-800;
+  @apply btn bg-brand-600 text-white shadow-sm hover:bg-brand-700;
+}
+/* Safety Amber with navy text: the one action every page wants you to take */
+@utility btn-accent {
+  @apply btn bg-accent-500 text-navy-950 shadow-sm hover:bg-accent-400;
 }
 @utility btn-secondary {
-  @apply btn border border-slate-300 bg-white text-slate-800 hover:bg-slate-100;
+  @apply btn bg-white text-slate-800 shadow-xs ring-1 ring-slate-200 ring-inset hover:bg-slate-50;
 }
+@utility btn-ink {
+  @apply btn text-white shadow-sm;
+  background-color: var(--color-ink);
+  background-image: var(--ink-gradient);
+  &:hover {
+    background-image: var(--ink-gradient-hover);
+  }
+}
+@utility btn-ghost {
+  @apply btn text-slate-600 hover:bg-black/5 hover:text-slate-900;
+}
+@utility btn-sm {
+  @apply min-h-9 px-4 text-xs;
+}
+
+/* Dark charcoal surface (active nav, dark pills) */
+@utility ink {
+  background-color: var(--color-ink);
+  background-image: var(--ink-gradient);
+  @apply text-white;
+}
+
+/* ---------- Form fields: soft fill, glow on focus ---------- */
 @utility input {
-  @apply block min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-base focus:border-brand-600 focus:ring-2 focus:ring-brand-100 focus:outline-none;
+  @apply block min-h-11 w-full rounded-[14px] border-0 bg-field px-4 text-base text-slate-900 transition placeholder:text-slate-400 hover:bg-field-hover focus:bg-white focus:shadow-[inset_0_0_0_1.5px_var(--color-brand-500),0_0_0_4px_var(--color-brand-100)] focus:outline-none sm:text-sm;
 }
 @utility label {
-  @apply mb-1 block text-sm font-medium text-slate-700;
+  @apply mb-1.5 block text-sm font-medium text-slate-700;
 }
+@utility hint {
+  @apply mt-1.5 text-xs text-slate-500;
+}
+
+/* ---------- Surfaces ---------- */
 @utility card {
-  @apply rounded-xl border border-slate-200 bg-white p-4 shadow-sm;
+  @apply rounded-3xl bg-white p-5 sm:p-6;
+}
+@utility eyebrow {
+  @apply text-xs font-semibold tracking-wider text-slate-400 uppercase;
+}
+@utility link {
+  @apply font-medium text-brand-700 underline-offset-4 hover:underline;
+}
+
+/* Segmented control (List / Map, tabs) */
+@utility seg {
+  @apply inline-flex gap-1 rounded-full bg-white p-1 shadow-xs ring-1 ring-slate-200 ring-inset;
+}
+@utility seg-item {
+  @apply inline-flex min-h-9 items-center gap-2 rounded-full px-4 text-sm font-medium text-slate-600 transition hover:text-slate-900 aria-selected:bg-ink aria-selected:text-white aria-selected:hover:text-white;
+  &[aria-selected="true"] {
+    background-image: var(--ink-gradient);
+  }
+}
+
+/* Filter chip */
+@utility chip {
+  @apply inline-flex min-h-9 items-center gap-1.5 rounded-full bg-field px-3.5 text-sm text-slate-700 transition hover:bg-field-hover aria-pressed:bg-brand-600 aria-pressed:text-white;
+}
+
+/* Chip on the grey page background (white, outlined) */
+@utility chip-canvas {
+  @apply inline-flex min-h-9 items-center gap-1.5 rounded-full bg-white px-3.5 text-sm text-slate-700 shadow-xs ring-1 ring-slate-200 transition ring-inset not-aria-pressed:hover:bg-slate-50 aria-pressed:bg-ink aria-pressed:text-white aria-pressed:ring-transparent;
+}
+
+/* Leaflet popups match the cards */
+.leaflet-popup-content-wrapper {
+  border-radius: 1rem;
 }
 
 /* Chart tokens (validated palette: blue / orange / aqua, all-pairs CVD-safe). */

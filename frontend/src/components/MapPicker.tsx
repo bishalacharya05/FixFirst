@@ -1,3 +1,4 @@
+import { LocateFixed } from 'lucide-react'
 import type { Marker as LeafletMarker } from 'leaflet'
 import { useEffect, useMemo, useState } from 'react'
 import { MapContainer, Marker, TileLayer, useMap, useMapEvents } from 'react-leaflet'
@@ -56,13 +57,14 @@ export function MapPicker({ value, onChange }: { value: LatLng | null; onChange:
 
   return (
     <div>
-      <div className="mb-2 flex flex-wrap items-center gap-2">
+      <div className="mb-3 flex flex-wrap items-center gap-3">
         <button type="button" onClick={useMyLocation} disabled={locating} className="btn-secondary">
-          {locating ? 'Finding you…' : '📍 Use my location'}
+          <LocateFixed className="size-4" aria-hidden="true" />
+          {locating ? 'Finding you…' : 'Use my location'}
         </button>
-        <span className="text-xs text-slate-500">or tap the map / drag the pin</span>
+        <span className="text-xs text-slate-500">or tap the map, then drag the pin to adjust</span>
       </div>
-      <div className="h-72 overflow-hidden rounded-xl border border-slate-300 sm:h-80">
+      <div className="h-72 overflow-hidden rounded-2xl sm:h-80">
         <MapContainer center={value ? [value.lat, value.lng] : KATHMANDU} zoom={value ? 17 : 13} className="h-full w-full">
           <TileLayer url={OSM_TILES} attribution={OSM_ATTRIBUTION} maxZoom={19} />
           <ClickToPlace onPick={onChange} />

@@ -1,7 +1,9 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useAuth } from '../auth/useAuth'
+import { UserPlus } from 'lucide-react'
 import { ErrorState } from '../components/States'
+import { FeaturedIcon } from '../components/ui'
 
 export function RegisterPage() {
   const { register } = useAuth()
@@ -18,7 +20,7 @@ export function RegisterPage() {
     setError(null)
     try {
       await register(email, password, fullName)
-      navigate('/', { replace: true })
+      navigate('/feed', { replace: true })
     } catch (err) {
       setError((err as Error).message)
     } finally {
@@ -27,10 +29,13 @@ export function RegisterPage() {
   }
 
   return (
-    <div className="mx-auto max-w-sm">
-      <h1 className="text-2xl font-bold">Create a resident account</h1>
-      <p className="mt-1 text-sm text-slate-600">Report problems in your area and support others' reports.</p>
-      <form onSubmit={onSubmit} className="card mt-4 space-y-4">
+    <div className="mx-auto max-w-md py-4 lg:py-10">
+      <form onSubmit={onSubmit} className="card space-y-5 sm:p-8">
+        <div>
+          <FeaturedIcon icon={UserPlus} tone="ink" size="lg" />
+          <h1 className="mt-5 text-3xl font-semibold tracking-tight">Create an account</h1>
+          <p className="mt-1 text-slate-500">Report problems in your area and support others' reports.</p>
+        </div>
         <div>
           <label htmlFor="name" className="label">Full name</label>
           <input id="name" autoComplete="name" required minLength={2} maxLength={100} className="input"
@@ -45,15 +50,15 @@ export function RegisterPage() {
           <label htmlFor="password" className="label">Password</label>
           <input id="password" type="password" autoComplete="new-password" required minLength={8} maxLength={128}
             className="input" value={password} onChange={(e) => setPassword(e.target.value)} />
-          <p className="mt-1 text-xs text-slate-500">At least 8 characters.</p>
+          <p className="hint">At least 8 characters.</p>
         </div>
         {error && <ErrorState message={error} />}
         <button type="submit" disabled={busy} className="btn-primary w-full">
           {busy ? 'Creating account…' : 'Create account'}
         </button>
-        <p className="text-center text-sm text-slate-600">
+        <p className="text-center text-sm text-slate-500">
           Already have an account?{' '}
-          <Link to="/login" className="font-medium text-brand-700 underline">Log in</Link>
+          <Link to="/login" className="link">Log in</Link>
         </p>
       </form>
     </div>

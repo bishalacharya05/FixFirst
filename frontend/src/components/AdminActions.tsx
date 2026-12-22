@@ -2,9 +2,11 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { api } from '../api/client'
-import type { DuplicateReport, ReportDetail, Status, User } from '../api/types'
+import type { DuplicateReport, ReportDetail, Status, WorkerOverview } from '../api/types'
 import { statusInfo } from '../lib/labels'
+import { ArrowRight, GitMerge, ShieldCheck, UserCog } from 'lucide-react'
 import { ErrorState } from './States'
+import { SectionTitle } from './ui'
 
 const NEXT: Partial<Record<Status, Status>> = { reported: 'verified', verified: 'in_progress', in_progress: 'fixed' }
 
@@ -25,8 +27,8 @@ export function AdminActions({ report }: { report: ReportDetail }) {
   }
 
   const workers = useQuery({
-    queryKey: ['admin', 'users', 'worker'],
-    queryFn: () => api<User[]>('/api/admin/users?role=worker'),
+    queryKey: ['admin', 'workers'],
+    queryFn: () => api<WorkerOverview[]>('/api/admin/workers'),
   })
   const nearby = useQuery({
     queryKey: ['duplicates', 'admin', report.id],
@@ -60,7 +62,7 @@ export function AdminActions({ report }: { report: ReportDetail }) {
       api<ReportDetail>(`/api/admin/reports/${report.id}/merge`, { method: 'POST', json: { into_id: into } }),
     onSuccess: (r) => {
       refresh(r)
-      navigate(`/reports/${r.id}`)
+      navigate(`/admin/reports/${r.id}`)
     },
   })
   const error = status.error ?? assign.error ?? merge.error
@@ -70,8 +72,8 @@ export function AdminActions({ report }: { report: ReportDetail }) {
   const canAssign = report.status === 'verified' || report.status === 'in_progress'
 
   return (
-    <section className="card space-y-4 border-violet-200 bg-violet-50/40">
-      <h2 className="font-semibold">🛠️ Admin actions</h2>
+    <section className="card space-y-5 ring-2 ring-brand-100">
+      <SectionTitle icon={ShieldCheck}>Admin actions</SectionTitle>
 
       <div>
         <label htmlFor="admin-note" className="label">Note for the history (optional)</label>
@@ -80,12 +82,13 @@ export function AdminActions({ report }: { report: ReportDetail }) {
       </div>
 
       {next && (
-        <div className="flex flex-wrap gap-2">
-          <button className="btn-primary" disabled={status.isPending} onClick={() => status.mutate(next)}>
+        <div className="flex flex-col gap-2">
+          <button className="btn-primary w-full" disabled={status.isPending} onClick={() => status.mutate(next)}>
             Mark {statusInfo(next).label.toLowerCase()}
+            <ArrowRight className="size-4" aria-hidden="true" />
           </button>
           {next !== 'fixed' && report.status !== 'reported' && (
-            <button className="btn-secondary" disabled={status.isPending} onClick={() => status.mutate('fixed')}>
+            <button className="btn-secondary w-full" disabled={status.isPending} onClick={() => status.mutate('fixed')}>
               Mark fixed (no proof photo)
             </button>
           )}
@@ -93,15 +96,18 @@ export function AdminActions({ report }: { report: ReportDetail }) {
       )}
 
       {canAssign && (
-        <div className="space-y-2">
-          <label htmlFor="worker" className="label">
+        <div className="space-y-2 border-t border-slate-100 pt-5">
+          <label htmlFor="worker" className="label flex items-center gap-2">
+            <UserCog className="size-4 text-slate-400" aria-hidden="true" />
             {report.is_assigned ? 'Reassign to a field worker' : 'Assign to a field worker'}
           </label>
-          <div className="flex flex-wrap gap-2">
-            <select id="worker" className="input w-auto min-w-48" value={workerId} onChange={(e) => setWorkerId(e.target.value)}>
+          <div className="flex gap-2">
+            <select id="worker" className="input min-w-0 flex-1" value={workerId} onChange={(e) => setWorkerId(e.target.value)}>
               <option value="">Choose a worker…</option>
-              {workers.data?.map((w) => (
-                <option key={w.id} value={w.id}>{w.full_name}</option>
+              {workers.data?.map(({ worker: w, open_jobs }) => (
+                <option key={w.id} value={w.id}>
+                  {w.full_name} · {open_jobs.length === 0 ? 'free' : `${open_jobs.length} open job${open_jobs.length === 1 ? '' : 's'}`}
+                </option>
               ))}
             </select>
             <button className="btn-primary" disabled={!workerId || assign.isPending} onClick={() => assign.mutate()}>
@@ -112,20 +118,23 @@ export function AdminActions({ report }: { report: ReportDetail }) {
         </div>
       )}
       {report.status === 'reported' && (
-        <p className="text-sm text-slate-500">Verify the report before assigning it to a field worker.</p>
+        <p className="rounded-2xl bg-field px-4 py-3 text-sm text-slate-600">Verify the report before assigning it to a field worker.</p>
       )}
 
       {report.status !== 'fixed' && (
-        <div className="space-y-2">
-          <p className="label">Merge as a duplicate into another report</p>
+        <div className="space-y-2 border-t border-slate-100 pt-5">
+          <p className="label flex items-center gap-2">
+            <GitMerge className="size-4 text-slate-400" aria-hidden="true" />
+            Merge as a duplicate
+          </p>
           {nearby.data && nearby.data.length > 0 && (
-            <ul className="space-y-1 text-sm">
+            <ul className="space-y-1.5 text-sm">
               {nearby.data.map((d) => (
-                <li key={d.id} className="flex items-center justify-between gap-2 rounded bg-white px-2 py-1">
+                <li key={d.id} className="flex items-center justify-between gap-2 rounded-2xl bg-field py-1.5 pr-1.5 pl-3">
                   <span className="truncate">
                     #{d.id} {d.title} <span className="text-slate-500">· {Math.round(d.distance_m)} m</span>
                   </span>
-                  <button className="btn-secondary min-h-8 px-2 text-xs" disabled={merge.isPending}
+                  <button className="btn-secondary btn-sm px-3" disabled={merge.isPending}
                     onClick={() => confirm(`Merge #${report.id} into #${d.id}?`) && merge.mutate(d.id)}>
                     Merge into #{d.id}
                   </button>
@@ -134,7 +143,7 @@ export function AdminActions({ report }: { report: ReportDetail }) {
             </ul>
           )}
           <div className="flex gap-2">
-            <input className="input w-40" inputMode="numeric" placeholder="Report #" value={mergeInto}
+            <input className="input min-w-0 flex-1" inputMode="numeric" placeholder="Report #" value={mergeInto}
               onChange={(e) => setMergeInto(e.target.value.replace(/\D/g, ''))} />
             <button className="btn-secondary" disabled={!mergeInto || merge.isPending}
               onClick={() => confirm(`Merge #${report.id} into #${mergeInto}?`) && merge.mutate(Number(mergeInto))}>

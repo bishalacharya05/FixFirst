@@ -11,6 +11,7 @@ export interface User {
 export interface UserPublic {
   id: number
   full_name: string
+  role: Role
 }
 
 export interface TokenResponse {
@@ -48,8 +49,13 @@ export interface ReportSummary {
   longitude: number
   supporter_count: number
   created_at: string
+  description: string
+  address_hint: string | null
+  reporter: UserPublic
+  comment_count: number
   thumbnail_url: string | null
   priority: Priority | null
+  viewer_supports: boolean
 }
 
 export interface Priority {
@@ -61,14 +67,10 @@ export interface Priority {
 }
 
 export interface ReportDetail extends ReportSummary {
-  description: string
-  address_hint: string | null
-  reporter: UserPublic
   photos: Photo[]
   history: HistoryEntry[]
   merged_into_id: number | null
   ai_suggested: AISuggestion | null
-  viewer_supports: boolean
   is_assigned: boolean
   updated_at: string
   fixed_at: string | null
@@ -99,9 +101,7 @@ export interface DuplicateReport extends ReportSummary {
 }
 
 export interface AdminReportRow extends ReportSummary {
-  reporter: UserPublic
   assignee: UserPublic | null
-  address_hint: string | null
 }
 
 export interface AdminReportPage {
@@ -117,7 +117,21 @@ export interface WorkerJob {
   assigned_at: string
   completed_at: string | null
   assigned_by: UserPublic | null
-  report: ReportSummary & { description: string; address_hint: string | null }
+  report: ReportSummary
+}
+
+export interface WorkerOverview {
+  worker: User
+  open_jobs: WorkerJob[]
+  done_jobs: number
+}
+
+export interface Comment {
+  id: number
+  report_id: number
+  body: string
+  created_at: string
+  author: UserPublic
 }
 
 export interface Stats {

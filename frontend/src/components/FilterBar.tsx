@@ -1,23 +1,12 @@
+import { ArrowUpDown, ChevronDown, SlidersHorizontal, X } from 'lucide-react'
 import { useState } from 'react'
 import type { Category, SortBy, Status } from '../api/types'
 import { activeFilterCount, type ReportFilters } from '../lib/filters'
 import { CATEGORIES, SEVERITY_LABELS, STATUSES } from '../lib/labels'
+import { CategoryIcon } from './ui'
 
 function toggle<T>(list: T[], v: T): T[] {
   return list.includes(v) ? list.filter((x) => x !== v) : [...list, v]
-}
-
-function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
-  return (
-    <button
-      type="button"
-      aria-pressed={on}
-      onClick={onClick}
-      className={`min-h-9 rounded-full border px-3 text-sm transition ${on ? 'border-brand-700 bg-brand-700 text-white' : 'border-slate-300 bg-white text-slate-700 hover:border-slate-400'}`}
-    >
-      {children}
-    </button>
-  )
 }
 
 export function FilterBar({
@@ -33,16 +22,25 @@ export function FilterBar({
   const count = activeFilterCount(filters)
 
   return (
-    <div className="card space-y-3 p-3">
+    <div className="card flex flex-col gap-4 p-4 sm:p-5">
       <div className="flex flex-wrap items-center gap-2">
-        <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open}
-          className="btn-secondary min-h-9 px-3 sm:hidden">
-          Filters{count > 0 && ` (${count})`} {open ? '▴' : '▾'}
+        <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="btn-secondary btn-sm sm:hidden">
+          <SlidersHorizontal className="size-4" aria-hidden="true" />
+          Filters{count > 0 && ` (${count})`}
+          <ChevronDown className={`size-4 transition ${open ? 'rotate-180' : ''}`} aria-hidden="true" />
         </button>
+        <p className="eyebrow hidden sm:block">Filter reports</p>
+        {count > 0 && (
+          <button type="button" className="btn-ghost btn-sm" onClick={() => update({ categories: [], statuses: [], minSeverity: 1 })}>
+            <X className="size-3.5" aria-hidden="true" />
+            Clear {count}
+          </button>
+        )}
         {showSort && (
-          <label className="ml-auto flex items-center gap-2 text-sm text-slate-600 sm:order-last">
-            Sort
-            <select className="input min-h-9 w-auto py-0 text-sm" value={filters.sort}
+          <label className="ml-auto flex items-center gap-2 text-sm text-slate-500">
+            <ArrowUpDown className="size-4" aria-hidden="true" />
+            <span className="sr-only sm:not-sr-only">Sort</span>
+            <select className="input min-h-9 w-auto rounded-full py-0 pr-8 text-sm" value={filters.sort}
               onChange={(e) => update({ sort: e.target.value as SortBy })}>
               <option value="priority">Highest priority</option>
               <option value="newest">Newest</option>
@@ -52,34 +50,29 @@ export function FilterBar({
             </select>
           </label>
         )}
-        {count > 0 && (
-          <button type="button" className="text-sm text-brand-700 underline"
-            onClick={() => update({ categories: [], statuses: [], minSeverity: 1 })}>
-            Clear filters
-          </button>
-        )}
       </div>
 
-      <div className={`${open ? 'block' : 'hidden'} space-y-3 sm:block`}>
+      <div className={`${open ? 'flex' : 'hidden'} flex-col gap-3 sm:flex`}>
         <div className="flex flex-wrap gap-2" role="group" aria-label="Category">
           {CATEGORIES.map((c) => (
-            <Chip key={c.value} on={filters.categories.includes(c.value)}
+            <button key={c.value} type="button" className="chip" aria-pressed={filters.categories.includes(c.value)}
               onClick={() => update({ categories: toggle<Category>(filters.categories, c.value) })}>
-              <span aria-hidden="true">{c.emoji}</span> {c.label}
-            </Chip>
+              <CategoryIcon category={c.value} />
+              {c.label}
+            </button>
           ))}
         </div>
         <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Status">
           {STATUSES.map((s) => (
-            <Chip key={s.value} on={filters.statuses.includes(s.value)}
+            <button key={s.value} type="button" className="chip" aria-pressed={filters.statuses.includes(s.value)}
               onClick={() => update({ statuses: toggle<Status>(filters.statuses, s.value) })}>
-              <span className="mr-1 inline-block size-2 rounded-full" style={{ background: s.color }} aria-hidden="true" />
+              <span className="size-2 rounded-full ring-2 ring-white/60" style={{ background: s.color }} aria-hidden="true" />
               {s.label}
-            </Chip>
+            </button>
           ))}
-          <label className="flex items-center gap-2 text-sm text-slate-600">
+          <label className="flex items-center gap-2 text-sm text-slate-500 sm:ml-auto">
             Min. severity
-            <select className="input min-h-9 w-auto py-0 text-sm" value={filters.minSeverity}
+            <select className="input min-h-9 w-auto rounded-full py-0 pr-8 text-sm" value={filters.minSeverity}
               onChange={(e) => update({ minSeverity: Number(e.target.value) })}>
               {[1, 2, 3, 4, 5].map((n) => (
                 <option key={n} value={n}>

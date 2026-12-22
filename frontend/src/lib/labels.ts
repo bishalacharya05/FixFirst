@@ -11,11 +11,13 @@ export const CATEGORIES: { value: Category; label: string; emoji: string }[] = [
 export const categoryLabel = (c: Category) => CATEGORIES.find((x) => x.value === c)?.label ?? c
 export const categoryEmoji = (c: Category) => CATEGORIES.find((x) => x.value === c)?.emoji ?? '📍'
 
-export const STATUSES: { value: Status; label: string; cls: string; color: string }[] = [
-  { value: 'reported', label: 'Reported', cls: 'bg-slate-100 text-slate-700', color: '#475569' },
-  { value: 'verified', label: 'Verified', cls: 'bg-sky-100 text-sky-800', color: '#0284c7' },
-  { value: 'in_progress', label: 'In progress', cls: 'bg-amber-100 text-amber-900', color: '#d97706' },
-  { value: 'fixed', label: 'Fixed', cls: 'bg-emerald-100 text-emerald-800', color: '#059669' },
+/** Status colours: Alert Red (needs attention), Civic Blue (checked), Safety Amber (crew on it), Success Green (fixed).
+ *  `light` is the readable tint of the same colour on dark navy surfaces. */
+export const STATUSES: { value: Status; label: string; cls: string; color: string; light: string }[] = [
+  { value: 'reported', label: 'Reported', cls: 'bg-red-50 text-red-700', color: '#dc2626', light: '#f87171' },
+  { value: 'verified', label: 'Verified', cls: 'bg-brand-50 text-brand-800', color: '#1f56cc', light: '#8fb5f7' },
+  { value: 'in_progress', label: 'In progress', cls: 'bg-amber-50 text-amber-900', color: '#e08a0b', light: '#fbbd3c' },
+  { value: 'fixed', label: 'Fixed', cls: 'bg-emerald-50 text-emerald-800', color: '#059669', light: '#34d399' },
 ]
 
 export const statusInfo = (s: Status) => STATUSES.find((x) => x.value === s) ?? STATUSES[0]

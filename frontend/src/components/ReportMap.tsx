@@ -56,8 +56,8 @@ export function ReportMap({ filters }: { filters: ReportFilters }) {
   })
 
   return (
-    <div className="space-y-2">
-      <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-slate-500">
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-sm text-slate-500">
         <span aria-live="polite">
           {q.isFetching ? 'Updating…' : q.data ? `${q.data.total} report${q.data.total === 1 ? '' : 's'} in this area` : ' '}
         </span>
@@ -73,13 +73,13 @@ export function ReportMap({ filters }: { filters: ReportFilters }) {
 
       {q.isError && <ErrorState message={q.error.message} onRetry={() => void q.refetch()} />}
       {q.data && q.data.total > MAX_MARKERS && (
-        <p className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-900">
+        <p className="rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-900">
           Showing {MAX_MARKERS} of {q.data.total}. Zoom in to see the rest.
         </p>
       )}
 
-      <div className="relative h-[65dvh] min-h-80 overflow-hidden rounded-xl border border-slate-300">
-        <MapContainer center={KATHMANDU} zoom={13} className="h-full w-full">
+      <div className="relative h-[65dvh] min-h-80 overflow-hidden rounded-3xl bg-white p-1.5">
+        <MapContainer center={KATHMANDU} zoom={13} className="h-full w-full rounded-[1.25rem]">
           <TileLayer url={OSM_TILES} attribution={OSM_ATTRIBUTION} maxZoom={19} />
           <BoundsWatcher onChange={setBbox} />
           {q.data?.items.map((r) => (
@@ -95,7 +95,7 @@ export function ReportMap({ filters }: { filters: ReportFilters }) {
                     <CategoryTag category={r.category} />
                   </div>
                   <SeverityMeter severity={r.severity} />
-                  <Link to={`/reports/${r.id}`} className="block font-medium text-brand-700 underline">
+                  <Link to={`/reports/${r.id}`} className="link block">
                     View report →
                   </Link>
                 </div>
@@ -105,7 +105,7 @@ export function ReportMap({ filters }: { filters: ReportFilters }) {
         </MapContainer>
         {q.data && q.data.total === 0 && !q.isFetching && (
           <div className="pointer-events-none absolute inset-x-0 top-3 z-[500] flex justify-center">
-            <span className="rounded-full bg-white/95 px-4 py-2 text-sm text-slate-600 shadow">
+            <span className="rounded-full bg-white/95 px-4 py-2 text-sm font-medium text-slate-600 shadow-md">
               No reports here. Try zooming out or clearing filters.
             </span>
           </div>

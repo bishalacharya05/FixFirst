@@ -8,7 +8,7 @@ export const OSM_TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png'
 export const OSM_ATTRIBUTION = '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
 
 /** SVG pin as a divIcon (avoids Leaflet's default PNG icons, which break under bundlers). */
-export function pinIcon(color = '#0f766e', category?: Category): L.DivIcon {
+export function pinIcon(color = '#1f56cc', category?: Category): L.DivIcon {
   const emoji = category ? categoryEmoji(category) : ''
   return L.divIcon({
     className: '',

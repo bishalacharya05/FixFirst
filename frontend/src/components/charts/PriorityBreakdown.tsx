@@ -1,3 +1,4 @@
+import { Zap } from 'lucide-react'
 import type { Priority } from '../../api/types'
 
 const PARTS = [
@@ -13,10 +14,11 @@ export function PriorityPill({ priority }: { priority: Priority | null }) {
   if (!priority || priority.score === 0) return null
   return (
     <span
-      className="inline-flex items-center gap-1 rounded-full bg-slate-900 px-2 py-0.5 text-xs font-semibold text-white"
+      className="ink inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold tabular-nums shadow-sm"
       title={`Priority ${fmt(priority.score)} of 100: severity ${fmt(priority.severity_points)} + supporters ${fmt(priority.support_points)} + days open ${fmt(priority.age_points)}`}
     >
-      ⚡ {fmt(priority.score)}
+      <Zap className="size-3" fill="currentColor" aria-hidden="true" />
+      {fmt(priority.score)}
     </span>
   )
 }
@@ -29,7 +31,7 @@ export function PriorityBreakdown({ priority, fixed }: { priority: Priority; fix
   return (
     <div className="viz-root space-y-3">
       <div className="flex items-baseline justify-between gap-2">
-        <h2 className="text-sm font-semibold text-slate-500">Priority score</h2>
+        <h2 className="text-lg font-semibold tracking-tight text-slate-900">Priority score</h2>
         <p>
           <span className="text-3xl font-bold" style={{ color: 'var(--text-primary)' }}>{fmt(priority.score)}</span>
           <span className="text-sm" style={{ color: 'var(--text-secondary)' }}> / 100</span>
@@ -40,7 +42,7 @@ export function PriorityBreakdown({ priority, fixed }: { priority: Priority; fix
       ) : (
         <>
           <div
-            className="flex h-3 w-full overflow-hidden rounded"
+            className="flex h-3 w-full overflow-hidden rounded-full"
             style={{ background: 'var(--track)', gap: 2 }}
             role="img"
             aria-label={`Priority ${fmt(priority.score)} of 100`}
@@ -52,13 +54,15 @@ export function PriorityBreakdown({ priority, fixed }: { priority: Priority; fix
               ) : null
             })}
           </div>
-          <ul className="space-y-1 text-sm">
+          <ul className="space-y-2 text-sm">
             {PARTS.map((p) => (
-              <li key={p.key} className="flex items-center gap-2">
-                <span className="size-2.5 shrink-0 rounded-sm" style={{ background: p.color }} aria-hidden="true" />
-                <span className="font-medium" style={{ color: 'var(--text-primary)' }}>{p.label}</span>
-                <span style={{ color: 'var(--text-secondary)' }} className="text-xs">({p.how})</span>
-                <span className="ml-auto tabular-nums" style={{ color: 'var(--text-primary)' }}>
+              <li key={p.key} className="flex items-start gap-2.5">
+                <span className="mt-1.5 size-2.5 shrink-0 rounded-sm" style={{ background: p.color }} aria-hidden="true" />
+                <span className="min-w-0 flex-1">
+                  <span className="block font-medium" style={{ color: 'var(--text-primary)' }}>{p.label}</span>
+                  <span className="block text-xs" style={{ color: 'var(--text-secondary)' }}>{p.how}</span>
+                </span>
+                <span className="tabular-nums" style={{ color: 'var(--text-primary)' }}>
                   {fmt(priority[p.key])} <span style={{ color: 'var(--text-secondary)' }}>/ {p.max}</span>
                 </span>
               </li>

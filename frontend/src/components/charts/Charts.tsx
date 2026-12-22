@@ -1,13 +1,29 @@
+import type { LucideIcon } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 
 const nf = new Intl.NumberFormat()
 
-export function StatTile({ label, value, hint }: { label: string; value: ReactNode; hint?: string }) {
+export function StatTile({
+  label,
+  value,
+  hint,
+  icon: Icon,
+}: {
+  label: string
+  value: ReactNode
+  hint?: string
+  icon?: LucideIcon
+}) {
   return (
-    <div className="card viz-root p-3">
-      <p className="text-xs font-medium" style={{ color: 'var(--text-secondary)' }}>{label}</p>
-      <p className="mt-1 text-2xl font-bold" style={{ color: 'var(--text-primary)' }}>{value}</p>
-      {hint && <p className="text-xs" style={{ color: 'var(--text-secondary)' }}>{hint}</p>}
+    <div className="card viz-root flex flex-col">
+      {Icon && (
+        <span className="mb-4 inline-flex size-10 items-center justify-center rounded-xl bg-field text-slate-600" aria-hidden="true">
+          <Icon className="size-5" strokeWidth={1.75} />
+        </span>
+      )}
+      <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>{label}</p>
+      <p className="mt-1 text-3xl font-semibold tracking-tight tabular-nums" style={{ color: 'var(--text-primary)' }}>{value}</p>
+      {hint && <p className="mt-1 text-xs" style={{ color: 'var(--text-secondary)' }}>{hint}</p>}
     </div>
   )
 }
@@ -25,13 +41,13 @@ export function BarList({
     return <p className="py-6 text-center text-sm" style={{ color: 'var(--text-secondary)' }}>{empty}</p>
   }
   return (
-    <ul className="viz-root space-y-2">
+    <ul className="viz-root space-y-3">
       {rows.map((r) => (
-        <li key={r.key} className="grid grid-cols-[7.5rem_1fr_2.5rem] items-center gap-2 text-sm" title={`${r.value}`}>
+        <li key={r.key} className="grid grid-cols-[8.5rem_1fr_2.5rem] items-center gap-3 text-sm" title={`${r.value}`}>
           <span className="truncate" style={{ color: 'var(--text-primary)' }}>{r.label}</span>
-          <span className="h-3" aria-hidden="true">
+          <span className="h-3 overflow-hidden rounded-full" style={{ background: 'var(--track)' }} aria-hidden="true">
             {r.value > 0 && (
-              <span className="block h-3 rounded-r" style={{ width: `${(r.value / max) * 100}%`, background: 'var(--series-1)', minWidth: 4 }} />
+              <span className="block h-3 rounded-r-full" style={{ width: `${(r.value / max) * 100}%`, background: 'var(--series-1)', minWidth: 4 }} />
             )}
           </span>
           <span className="text-right tabular-nums" style={{ color: 'var(--text-primary)' }}>{nf.format(r.value)}</span>
@@ -90,7 +106,7 @@ export function GroupedColumns({
             </span>
           ))}
         </div>
-        <button className="text-xs text-brand-700 underline" onClick={() => setAsTable((t) => !t)}>
+        <button className="btn-ghost btn-sm" onClick={() => setAsTable((t) => !t)}>
           {asTable ? 'Show chart' : 'Show as table'}
         </button>
       </div>
@@ -152,7 +168,7 @@ export function GroupedColumns({
             })}
           </svg>
           {hover !== null && (
-            <div className="pointer-events-none absolute top-0 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs shadow-md"
+            <div className="pointer-events-none absolute top-0 rounded-xl bg-white px-3 py-2 text-xs shadow-lg ring-1 ring-slate-200"
               style={{ left: `${Math.min(75, Math.max(0, ((pad.left + band * hover + band / 2) / W) * 100 - 10))}%` }}>
               <p className="font-semibold" style={{ color: 'var(--text-primary)' }}>Week of {xLabel(data[hover])}</p>
               {series.map((s) => (
