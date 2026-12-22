@@ -1,14 +1,17 @@
 from datetime import UTC, date, datetime, timedelta
 from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, HTTPException, Query, Request, status
 from sqlalchemy import func, select
 
 from app.api.reports import get_report_or_404, to_detail, to_summary
+from app.api.worker import to_job
 from app.core.deps import DB, AdminUser
+from app.core.rate_limit import limiter, user_or_ip
+from app.core.security import hash_password, is_demo_email
 from app.models import Assignment, Category, Report, Role, Status, User
 from app.schemas.report import ReportDetail
-from app.schemas.user import UserOut, UserPublic
+from app.schemas.user import UserOut, UserPublic, WorkerCreateIn
 from app.schemas.workflow import (
     AdminReportPage,
     AdminReportRow,
@@ -18,6 +21,7 @@ from app.schemas.workflow import (
     StatsOut,
     StatusChangeIn,
     WeekPoint,
+    WorkerOverview,
 )
 from app.services import priority, workflow
 
@@ -40,6 +44,59 @@ QUEUE_ORDER = (
     Report.created_at.asc(),
     Report.id.asc(),
 )
+
+
+@router.get("/workers", response_model=list[WorkerOverview])
+def list_workers(_: AdminUser, db: DB) -> list[WorkerOverview]:
+    """Every field worker with their open jobs and how many they've finished."""
+    workers = list(db.scalars(select(User).where(User.role == Role.worker).order_by(User.full_name, User.id)))
+    ids = [w.id for w in workers]
+    open_jobs: dict[int, list[Assignment]] = {i: [] for i in ids}
+    done: dict[int, int] = {}
+    if ids:
+        for a in db.scalars(
+            select(Assignment)
+            .where(Assignment.worker_id.in_(ids), Assignment.completed_at.is_(None))
+            .order_by(Assignment.assigned_at)
+        ):
+            open_jobs[a.worker_id].append(a)
+        done = dict(
+            db.execute(
+                select(Assignment.worker_id, func.count())
+                .where(Assignment.worker_id.in_(ids), Assignment.completed_at.is_not(None))
+                .group_by(Assignment.worker_id)
+            ).all()
+        )
+    return [
+        WorkerOverview(
+            worker=UserOut.model_validate(w),
+            open_jobs=[to_job(a, db) for a in open_jobs[w.id]],
+            done_jobs=done.get(w.id, 0),
+        )
+        for w in workers
+    ]
+
+
+@router.post("/workers", response_model=UserOut, status_code=status.HTTP_201_CREATED)
+@limiter.limit("20/hour", key_func=user_or_ip)
+def create_worker(request: Request, body: WorkerCreateIn, admin: AdminUser, db: DB) -> User:
+    """Create a field-worker account. The admin gives the worker the temporary password;
+    the worker logs in with their own email and should change it (POST /api/auth/change-password)."""
+    if is_demo_email(body.email):
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "This email domain is reserved for demo accounts")
+    if db.scalar(select(User.id).where(User.email == body.email)):
+        raise HTTPException(status.HTTP_409_CONFLICT, "An account with this email already exists")
+    worker = User(
+        email=body.email,
+        full_name=body.full_name,
+        password_hash=hash_password(body.password),
+        role=Role.worker,
+        created_by=admin.id,
+    )
+    db.add(worker)
+    db.commit()
+    db.refresh(worker)
+    return worker
 
 
 @router.get("/reports", response_model=AdminReportPage)
@@ -75,9 +132,7 @@ def admin_reports(
     items = [
         AdminReportRow(
             **to_summary(r).model_dump(),
-            reporter=UserPublic.model_validate(r.reporter),
             assignee=UserPublic.model_validate(assignees[r.id]) if r.id in assignees else None,
-            address_hint=r.address_hint,
         )
         for r in rows
     ]

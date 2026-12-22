@@ -7,6 +7,14 @@ from pwdlib import PasswordHash
 from app.config import get_settings
 
 password_hash = PasswordHash.recommended()  # Argon2id
+
+# Shared demo logins (created by scripts/seed.py) use this domain. Their passwords are
+# public, so nobody may change them, and nobody may sign up or be created with this domain.
+DEMO_EMAIL_DOMAIN = "@fixfirst.demo"
+
+
+def is_demo_email(email: str) -> bool:
+    return email.lower().endswith(DEMO_EMAIL_DOMAIN)
 # Used when the email doesn't exist, so login takes the same time either way
 # (stops attackers from discovering which emails are registered).
 DUMMY_HASH = password_hash.hash("dummy-password-for-timing")

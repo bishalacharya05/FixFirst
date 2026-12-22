@@ -24,7 +24,7 @@ def to_job(a: Assignment, db: DB) -> WorkerJob:
         assigned_at=a.assigned_at,
         completed_at=a.completed_at,
         assigned_by=UserPublic.model_validate(assigner) if assigner else None,
-        report=JobReport(**to_summary(r).model_dump(), description=r.description, address_hint=r.address_hint),
+        report=JobReport(**to_summary(r).model_dump()),
     )
 
 

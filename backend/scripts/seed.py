@@ -1,11 +1,12 @@
 """Seed demo data around Kathmandu. Safe to run more than once.
 
     python -m scripts.seed            # demo logins + demo reports (skips reports if already seeded)
-    python -m scripts.seed --reset    # delete demo reports and create them again
+    python -m scripts.seed --reset    # delete demo reports and admin-created workers, then recreate the reports
     python -m scripts.seed --users-only
 
 Every demo account uses an @fixfirst.demo email and the password "demo1234".
-Only data created by demo accounts is ever deleted by --reset.
+--reset only deletes data created by demo accounts: their reports, and the field-worker
+accounts the demo admin created.
 """
 
 import argparse
@@ -19,20 +20,26 @@ from PIL import Image, ImageDraw, ImageFont
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from app.core.security import hash_password
+from app.core.security import DEMO_EMAIL_DOMAIN, hash_password
 from app.db import SessionLocal
-from app.models import Assignment, Category, Photo, PhotoKind, Report, Role, Status, StatusHistory, Support, User
+from app.models import Assignment, Category, Comment, Photo, PhotoKind, Report, Role, Status, StatusHistory, Support, User
 from app.services.images import clean_image
 from app.services.storage import PhotoStorage, get_storage
 
-DEMO_DOMAIN = "@fixfirst.demo"
+DEMO_DOMAIN = DEMO_EMAIL_DOMAIN
 DEMO_PASSWORD = "demo1234"
 
 DEMO_USERS = [
     ("resident@fixfirst.demo", "Demo Resident", Role.resident),
     ("admin@fixfirst.demo", "Demo Admin", Role.admin),
-    ("worker@fixfirst.demo", "Demo Field Worker", Role.worker),
+    # Each field worker has their own login and sees only their own jobs (fictional names).
+    ("worker1@fixfirst.demo", "Hari Bhandari", Role.worker),
+    ("worker2@fixfirst.demo", "Sunita Magar", Role.worker),
+    ("worker3@fixfirst.demo", "Prakash Joshi", Role.worker),
 ]
+WORKER_EMAILS = [e for e, _, role in DEMO_USERS if role == Role.worker]
+# Before there were several workers, the single demo worker was "worker@"; it becomes worker1.
+LEGACY_WORKER_EMAIL = "worker@fixfirst.demo"
 # Extra residents so reports can have several supporters (fictional names).
 NEIGHBOURS = [
     "Sita Shrestha", "Ram Thapa", "Anita Gurung", "Bikash Tamang", "Pooja Maharjan", "Suresh Karki",
@@ -58,39 +65,18 @@ R, V, P, F = Status.reported, Status.verified, Status.in_progress, Status.fixed
 C = Category
 
 REPORTS = [
-    # Open, high priority
+    # Open: one at each stage, highest priority first
     Demo("Deep pothole in the bus lane", C.pothole, 5, 27.70410, 85.31452, "Ratna Park bus stop, Kathmandu", V, 18, 11,
          "Buses swerve into the next lane to avoid it."),
     Demo("Burst water main flooding the road", C.water_leak, 5, 27.70065, 85.31215, "New Road gate", P, 3, 9,
          "Water has been running since morning."),
     Demo("Streetlights out along the whole stretch", C.streetlight, 4, 27.71530, 85.31160, "Thamel Chowk", R, 12, 8,
          "Very dark at night, tourists walking in the road."),
-    Demo("Garbage pile blocking the footpath", C.garbage, 4, 27.69470, 85.31620, "Tripureshwor, near the stadium", V, 9, 7),
-    Demo("Pothole cluster after the rains", C.pothole, 4, 27.68870, 85.34450, "New Baneshwor junction", R, 25, 5),
-    Demo("Leaking pipe under the pavement", C.water_leak, 3, 27.67790, 85.31650, "Pulchowk, near the campus gate", R, 30, 4),
     Demo("Overflowing community bins", C.garbage, 3, 27.72150, 85.36190, "Boudha, north side of the stupa", P, 6, 6),
-    Demo("Broken streetlight pole leaning over road", C.streetlight, 5, 27.73600, 85.33060, "Maharajgunj, outside the hospital", R, 2, 3,
-         "Pole looks like it could fall."),
-    Demo("Sinking manhole cover", C.pothole, 4, 27.67560, 85.32480, "Jawalakhel roundabout", V, 14, 2),
-    Demo("Open drain with no cover", C.other, 4, 27.70830, 85.32270, "Putalisadak", R, 8, 6, "A child nearly fell in."),
-    Demo("Uneven road surface near school", C.pothole, 3, 27.73380, 85.30330, "Balaju, near the school gate", R, 40, 1),
-    Demo("Dumped construction rubble", C.garbage, 2, 27.69420, 85.28160, "Kalanki chowk", R, 4, 0),
-    Demo("Flickering streetlight", C.streetlight, 2, 27.67900, 85.31020, "Kupondole bridge", R, 1, 0),
-    Demo("Water leak at public tap", C.water_leak, 2, 27.67180, 85.32490, "Lagankhel bus park", V, 20, 3),
-    Demo("Road cracks spreading", C.pothole, 2, 27.71480, 85.29010, "Swayambhu, lower ring road", R, 35, 2),
     Demo("Fallen tree branch on footpath", C.other, 3, 27.72230, 85.32040, "Lazimpat", P, 5, 4),
-    Demo("Garbage burning by the river", C.garbage, 4, 27.70560, 85.34840, "Gaushala, Bagmati bank", R, 11, 10,
-         "Smoke every evening."),
-    Demo("Pothole at busy junction", C.pothole, 3, 27.73990, 85.32110, "Gongabu bus park", P, 7, 5),
-    Demo("Streetlight on all day", C.streetlight, 1, 27.69500, 85.35610, "Sinamangal, airport road", R, 15, 0),
-    Demo("Small pothole on side street", C.pothole, 1, 27.68340, 85.30940, "Sanepa", R, 3, 0),
     # Fixed (with proof photos)
     Demo("Pothole outside the temple", C.pothole, 4, 27.67300, 85.32540, "Patan Durbar Square", F, 45, 8),
-    Demo("Broken streetlight by the stupa", C.streetlight, 3, 27.71490, 85.29040, "Swayambhu steps", F, 30, 4),
     Demo("Garbage collection missed for a week", C.garbage, 3, 27.70800, 85.31700, "Durbar Marg", F, 21, 6),
-    Demo("Water leak at the junction", C.water_leak, 4, 27.68780, 85.34480, "Baneshwor, Mid-Baneshwor", F, 17, 5),
-    Demo("Pothole near the college", C.pothole, 3, 27.67830, 85.27720, "Kirtipur", F, 52, 3),
-    Demo("Garbage heap at the square", C.garbage, 3, 27.67220, 85.42800, "Bhaktapur Durbar Square", F, 12, 2),
 ]
 # A duplicate of the first report, already merged into it (shows the merge feature).
 MERGED_DUPLICATE = Demo("Huge hole in the road at Ratna Park", C.pothole, 4, 27.70418, 85.31460,
@@ -153,6 +139,11 @@ def demo_image(category: Category, proof: bool = False) -> bytes:
 def seed_users(db: Session) -> dict[str, User]:
     users: dict[str, User] = {}
     pw = hash_password(DEMO_PASSWORD)
+    legacy = db.scalar(select(User).where(User.email == LEGACY_WORKER_EMAIL))
+    if legacy is not None and db.scalar(select(User.id).where(User.email == WORKER_EMAILS[0])) is None:
+        legacy.email, legacy.full_name = WORKER_EMAILS[0], DEMO_USERS[2][1]
+        db.flush()  # the session doesn't autoflush; the lookups below must see the new email
+        print(f"  renamed {LEGACY_WORKER_EMAIL} to {WORKER_EMAILS[0]}")
     entries = list(DEMO_USERS) + [
         (f"{name.lower().replace(' ', '.')}{DEMO_DOMAIN}", name, Role.resident) for name in NEIGHBOURS
     ]
@@ -176,9 +167,29 @@ def demo_reports_exist(db: Session) -> bool:
 def delete_demo_reports(db: Session) -> int:
     ids = list(db.scalars(select(Report.id).join(User, User.id == Report.reporter_id).where(User.email.endswith(DEMO_DOMAIN))))
     if ids:
+        # Comments by demo users on other people's reports go too.
+        db.execute(delete(Comment).where(Comment.user_id.in_(select(User.id).where(User.email.endswith(DEMO_DOMAIN)))))
         # Unlink first: merged duplicates point at other demo reports.
         db.execute(Report.__table__.update().where(Report.id.in_(ids)).values(merged_into_id=None))
         db.execute(delete(Report).where(Report.id.in_(ids)))
+        db.commit()
+    return len(ids)
+
+
+def delete_admin_created_workers(db: Session) -> int:
+    """Field-worker accounts that visitors created while logged in as the shared demo admin.
+
+    Deleting a worker also deletes their assignments and the proof photos they uploaded
+    (foreign keys cascade), so this only ever touches accounts a demo admin created.
+    """
+    demo_admins = select(User.id).where(User.role == Role.admin, User.email.endswith(DEMO_DOMAIN))
+    ids = list(db.scalars(
+        select(User.id).where(
+            User.role == Role.worker, User.created_by.in_(demo_admins), ~User.email.endswith(DEMO_DOMAIN)
+        )
+    ))
+    if ids:
+        db.execute(delete(User).where(User.id.in_(ids)))
         db.commit()
     return len(ids)
 
@@ -238,25 +249,57 @@ def _add_report(db, d: Demo, reporter, admin, worker, neighbours, photos, now, r
     for u in backers:
         db.add(Support(user_id=u.id, report_id=r.id, created_at=created + timedelta(hours=rnd.randint(1, 48))))
     r.supporter_count = len(backers)
+
+    # A short, made-up conversation so the feed has comments.
+    talk: list[tuple[User, str, float]] = []  # (author, text, fraction of the report's age)
+    if neighbours and d.status in (R, V) and d.days_old >= 3:
+        talk.append((rnd.choice(neighbours), rnd.choice(OPEN_COMMENTS), 0.5))
+    if d.status == V:
+        talk.append((admin, "Verified. We'll assign a crew as soon as one is free.", 0.7))
+    if d.status == P:
+        talk.append((worker, "Crew is scheduled. We'll post a photo when it's done.", 0.9))
+    if d.status == F and neighbours:
+        talk.append((rnd.choice(neighbours), rnd.choice(FIXED_COMMENTS), 0.95))
+    for author, text, frac in talk:
+        db.add(Comment(report_id=r.id, user_id=author.id, body=text,
+                       created_at=min(now, created + timedelta(days=span * frac))))
     return r
+
+
+OPEN_COMMENTS = [
+    "Still not fixed. It got worse after last night's rain.",
+    "I nearly fell off my scooter here this morning.",
+    "Same problem near my house, please check this soon.",
+    "Kids walk past here every day on the way to school.",
+]
+FIXED_COMMENTS = [
+    "Thank you, it looks good now!",
+    "Fixed this week, great work.",
+    "Finally! Thanks to the crew.",
+]
 
 
 def seed_reports(db: Session, users: dict[str, User], storage: PhotoStorage, now: datetime | None = None) -> int:
     now = now or datetime.now(UTC)
     rnd = random.Random(42)
-    admin, worker = users["admin@fixfirst.demo"], users["worker@fixfirst.demo"]
+    admin = users["admin@fixfirst.demo"]
+    workers = [users[e] for e in WORKER_EMAILS]
     resident = users["resident@fixfirst.demo"]
     neighbours = [u for e, u in users.items() if u.role == Role.resident and e != "resident@fixfirst.demo"]
     photos = upload_demo_photos(storage)
 
     created = []
+    jobs = 0
     for i, d in enumerate(REPORTS):
-        # The main demo resident owns a few reports so "My reports" isn't empty.
-        reporter = resident if i in (2, 6, 20) else neighbours[i % len(neighbours)]
+        # The main demo resident owns a couple of reports so "My reports" isn't empty.
+        reporter = resident if i in (2, 6) else neighbours[i % len(neighbours)]
+        # Hand out jobs (in progress or fixed) in turn, so every worker gets their own.
+        worker = workers[jobs % len(workers)]
+        jobs += d.status in (P, F)
         created.append(_add_report(db, d, reporter, admin, worker, [n for n in neighbours if n is not reporter],
                                    photos, now, rnd))
 
-    dup = _add_report(db, MERGED_DUPLICATE, neighbours[-1], admin, worker, [], photos, now, rnd)
+    dup = _add_report(db, MERGED_DUPLICATE, neighbours[-1], admin, workers[0], [], photos, now, rnd)
     target = created[0]
     dup.merged_into_id = target.id
     for rep, note in ((dup, f"Merged into report #{target.id} as a duplicate"),
@@ -269,7 +312,7 @@ def seed_reports(db: Session, users: dict[str, User], storage: PhotoStorage, now
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--reset", action="store_true", help="delete demo reports and recreate them")
+    ap.add_argument("--reset", action="store_true", help="delete demo reports and admin-created workers, recreate reports")
     ap.add_argument("--users-only", action="store_true", help="only create the demo logins")
     args = ap.parse_args()
 
@@ -279,6 +322,7 @@ def main() -> None:
         if args.users_only:
             return
         if args.reset:
+            print(f"Deleted {delete_admin_created_workers(db)} field-worker accounts created by the demo admin")
             print(f"Deleted {delete_demo_reports(db)} demo reports")
         elif demo_reports_exist(db):
             print("Demo reports already exist; use --reset to recreate them.")

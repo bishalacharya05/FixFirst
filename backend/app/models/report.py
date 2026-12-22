@@ -2,11 +2,12 @@ from datetime import datetime
 from typing import Any
 
 from geoalchemy2 import Geography, Geometry
-from sqlalchemy import CheckConstraint, DateTime, Float, cast, ForeignKey, Index, Integer, SmallInteger, String, func
+from sqlalchemy import CheckConstraint, DateTime, Float, cast, ForeignKey, Index, Integer, SmallInteger, String, func, select
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, column_property, mapped_column, relationship
 
 from app.db import Base
+from app.models.comment import Comment
 from app.models.enums import Category, Status, str_enum
 
 
@@ -49,3 +50,9 @@ class Report(Base):
         "StatusHistory", back_populates="report", cascade="all, delete-orphan", order_by="StatusHistory.id",
         lazy="selectin",
     )
+
+
+# Number of comments, loaded with each report (a correlated subquery; uses ix_comments_report_created).
+Report.comment_count = column_property(
+    select(func.count(Comment.id)).where(Comment.report_id == Report.id).correlate_except(Comment).scalar_subquery()
+)

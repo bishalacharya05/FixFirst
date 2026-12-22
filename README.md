@@ -1,14 +1,16 @@
 # FixFirst
 
-> **Demo portfolio project, not a real government service.** Reports, people and photos in the demo data are made up.
+> **A research project on community-driven repair reporting.** The sample data the seed script creates (reports, people and photos) is made up.
 
 Residents report local problems (potholes, broken streetlights, water leaks, garbage). An admin sees which ones to fix first, and a field worker closes them with proof.
 
+- **A public feed, like a social network:** every report is a post (who, when, where, photo). Anyone can read it; residents support posts, and anyone logged in can comment ("still not fixed!"). Replies from admins and field crews are marked as official.
 - **Report in under a minute:** take a photo, drop a pin (or "use my location"), add a short note. An AI model suggests the category, severity and title. You can edit them, and the form still works if the AI is down.
 - **No duplicate pile-ups:** if the same kind of problem is already open within 50 m, you're offered the existing report to support instead.
 - **A clear workflow:** Reported → Verified → In progress → Fixed. Every change is kept in the history.
 - **Priority you can explain:** each report has a score out of 100, and the page shows how it was calculated.
-- **Map and list views** with filters, plus an admin dashboard with charts.
+- **Map view** with filters.
+- **Separate panels:** an admin panel (dashboard with charts, reports queue, field workers) and a field-worker panel (open jobs, finished jobs). A job can only be closed with a photo of the finished repair.
 
 ## Contents
 - [Architecture](#architecture)
@@ -61,17 +63,27 @@ frontend/  React app (src/pages, src/components, src/api)
 render.yaml  Render Blueprint for the API
 ```
 
-**Tables:** `users`, `reports`, `photos`, `supports` (unique per user and report), `status_history`, `assignments` (at most one active per report).
+**Tables:** `users`, `reports`, `photos`, `supports` (unique per user and report), `status_history`, `assignments` (at most one active per report), `comments`.
+
+**Screens:**
+
+| Who | Where | What |
+|---|---|---|
+| Everyone | `/` | Landing page: what FixFirst is, who it is for, how it works, live numbers and the latest reports |
+| Everyone | `/feed`, `/feed?view=map`, `/reports/:id` | Feed and map; a report's post, progress, priority and comments |
+| Resident | `/reports/new`, `/my` | Post a problem; my reports and the ones I follow |
+| Admin | `/admin`, `/admin/reports`, `/admin/workers` | Dashboard, queue (verify, assign, merge, reply), each crew's jobs |
+| Field worker | `/worker`, `/worker/done` | Open jobs with directions; close with a proof photo |
 
 ## Roles
 
 | Role | Can |
 |---|---|
-| Resident | register, log in, report, support (follow) reports, see their own and followed reports |
-| Admin | verify, change status, assign a field worker, merge duplicates, view statistics |
-| Field worker | see assigned jobs, upload a proof photo and mark the job fixed |
+| Resident | register, log in, post reports, support (follow) reports, comment, see their own and followed reports |
+| Admin | verify, change status, assign a field worker, merge duplicates, view statistics and crews, **create field-worker accounts**, comment officially, remove any comment |
+| Field worker | log in with their own account, see only the jobs assigned to them, upload a proof photo to mark a job fixed, comment officially |
 
-Anyone can sign up, but always as a resident. Roles are checked on the server for every request; the UI only hides buttons.
+Anyone can sign up, but always as a resident. Field-worker accounts are created by an admin (Admin panel → Field workers → **Add field worker**) with a temporary password, which the worker can change under **Account**. Every user can change their password there, except the shared demo logins. Roles are checked on the server for every request; the UI only hides buttons.
 
 ## Priority score
 
@@ -125,18 +137,28 @@ npm run dev                            # http://localhost:5173
 
 ## Demo data and logins
 
-`python -m scripts.seed` creates the logins below and 26 reports at real places around the Kathmandu Valley. The reports cover every status and include supporters, assignments, proof photos and one merged duplicate. The photos are generated placeholders labelled "DEMO PHOTO".
+`python -m scripts.seed` creates the demo logins and 7 reports at real places around the Kathmandu Valley. The reports cover every status and include supporters, assignments, proof photos and one merged duplicate. The photos are generated placeholders labelled "DEMO PHOTO".
 
-| Role | Email | Password |
-|---|---|---|
-| Resident | `resident@fixfirst.demo` | `demo1234` |
-| Admin | `admin@fixfirst.demo` | `demo1234` |
-| Field worker | `worker@fixfirst.demo` | `demo1234` |
+### Try it
 
-The login page has one-click buttons for each.
+The staff panels can't be opened with a self-registered account, so use these shared demo logins to look around:
 
-- `python -m scripts.seed --reset` deletes the demo reports (only those created by `@fixfirst.demo` accounts) and recreates them.
+| Role | Email | Password | What you can do |
+|---|---|---|---|
+| Admin | `admin@fixfirst.demo` | `demo1234` | Dashboard and charts, verify reports, assign field workers, merge duplicates |
+| Field worker (Hari) | `worker1@fixfirst.demo` | `demo1234` | See **their own** assigned jobs, close them with a photo of the finished repair |
+| Field worker (Sunita) | `worker2@fixfirst.demo` | `demo1234` | Same, with a different set of jobs |
+| Field worker (Prakash) | `worker3@fixfirst.demo` | `demo1234` | Same, with a different set of jobs |
+
+**Residents:** register your own account on the Register page (`/register`) to report problems, support others' reports and comment. Every new account is a resident.
+
+Each worker sees only the jobs assigned to them: log in as two different workers to compare. As the admin you can also create a new field worker, assign them a job, and log in as them.
+
+These are shared demo accounts, so other visitors may have changed the data, and their passwords can't be changed. Please don't upload real personal information.
+
+- `python -m scripts.seed --reset` deletes the demo reports (only those created by `@fixfirst.demo` accounts) and the field-worker accounts created by the demo admin, then recreates the reports. Workers created by other admins are never touched.
 - `python -m scripts.seed --users-only` creates only the logins.
+- The seed also creates `resident@fixfirst.demo` (password `demo1234`), which owns the demo reports. It isn't advertised; visitors register their own resident accounts.
 
 ## Tests
 
@@ -176,7 +198,8 @@ Free-tier behaviour to expect:
 - **Passwords and tokens:** Argon2id password hashes. Login takes the same time whether or not the email exists. JWTs are signed with HS256, and the user's role is read from the database on every request, never trusted from the token.
 - **Server-side checks:** role checks on every admin and worker endpoint. Field workers can only complete their own jobs, and status changes can only move forward.
 - **Uploads:** JPEG, PNG and WebP only, up to 5 MB. Files are opened with Pillow (which guards against decompression bombs), resized and re-encoded, which removes EXIF and GPS metadata.
-- **Rate limits:** 10 reports and 20 AI calls per hour per user, plus limits on login and register.
+- **Rate limits:** 10 reports, 20 AI calls and 30 comments per hour per user, plus limits on login and register.
+- **Comments:** plain text only (rendered as text, never HTML), 1–500 characters. Authors can delete their own; admins can delete any.
 - **AI output:** treated as untrusted. It's validated against a schema and only ever pre-fills fields the user can edit. The prompt tells the model to ignore any text inside the photo.
 - **Secrets and CORS:** all secrets are in `.env`, which is git-ignored, and `.env.example` documents them. CORS only allows the configured frontend origin.
 
@@ -186,7 +209,7 @@ The API sends the cleaned photo and an optional note to OpenRouter's Responses A
 
 ## Limitations
 
-- The demo logins are public. Anyone can act as the demo admin, so the data may be messy. Re-run `python -m scripts.seed --reset` to restore it.
+- The demo logins are public. Anyone can act as the demo admin, so the data may be messy. Re-run `python -m scripts.seed --reset` to restore it (for example nightly).
 - Rate limits are kept in memory, so they reset when the service restarts and only hold for a single instance.
 - There's no email verification, password reset or notifications.
 - Free-tier cold starts and AI quotas apply (see above).

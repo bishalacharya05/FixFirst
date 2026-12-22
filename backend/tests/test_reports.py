@@ -19,7 +19,7 @@ def test_resident_creates_report(post_report, make_user, fake_storage):
     assert body["latitude"] == pytest.approx(KATHMANDU[0], abs=1e-6)
     assert body["longitude"] == pytest.approx(KATHMANDU[1], abs=1e-6)
     assert body["address_hint"] == "Ratna Park"
-    assert body["reporter"] == {"id": resident.id, "full_name": resident.full_name}
+    assert body["reporter"] == {"id": resident.id, "full_name": resident.full_name, "role": "resident"}
     assert "email" not in body["reporter"]
     assert len(body["photos"]) == 1 and body["photos"][0]["kind"] == "report"
     assert body["thumbnail_url"] == body["photos"][0]["url"]

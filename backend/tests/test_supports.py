@@ -69,3 +69,13 @@ def test_following_lists_supported_reports(client, make_report, make_user, auth_
     support(client, auth_header(me), b.id)
     titles = [x["title"] for x in client.get("/api/me/following", headers=auth_header(me)).json()]
     assert sorted(titles) == ["a", "b"]
+
+
+def test_feed_marks_what_the_viewer_supports(client, make_report, make_user, auth_header):
+    a, b = make_report(title="a"), make_report(title="b")
+    me = make_user()
+    support(client, auth_header(me), a.id)
+    flags = {i["title"]: i["viewer_supports"] for i in client.get("/api/reports", headers=auth_header(me)).json()["items"]}
+    assert flags == {"a": True, "b": False}
+    anon = client.get("/api/reports").json()["items"]
+    assert not any(i["viewer_supports"] for i in anon)

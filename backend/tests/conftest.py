@@ -32,7 +32,7 @@ from app.db import SessionLocal, engine  # noqa: E402
 from app.main import app  # noqa: E402
 from app.models import Role, User  # noqa: E402
 
-TABLES = "assignments, status_history, supports, photos, reports, users"
+TABLES = "comments, assignments, status_history, supports, photos, reports, users"
 
 
 @pytest.fixture(scope="session", autouse=True)

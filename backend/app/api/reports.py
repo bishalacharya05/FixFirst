@@ -180,6 +180,7 @@ def parse_bbox(bbox: str) -> tuple[float, float, float, float]:
 @router.get("/reports", response_model=ReportPage)
 def list_reports(
     db: DB,
+    viewer: OptionalUser,
     category: Annotated[list[Category] | None, Query()] = None,
     status_: Annotated[list[Status] | None, Query(alias="status")] = None,
     min_severity: Annotated[int, Query(ge=1, le=5)] = 1,
@@ -201,7 +202,16 @@ def list_reports(
 
     total = db.scalar(select(func.count()).select_from(Report).where(*where)) or 0
     rows = db.scalars(select(Report).where(*where).order_by(*SORTS[sort], Report.id.desc()).limit(limit).offset(offset))
-    return ReportPage(items=[to_summary(r) for r in rows], total=total, limit=limit, offset=offset)
+    items = [to_summary(r) for r in rows]
+    if viewer is not None and items:
+        supported = set(
+            db.scalars(
+                select(Support.report_id).where(Support.user_id == viewer.id, Support.report_id.in_([i.id for i in items]))
+            )
+        )
+        for i in items:
+            i.viewer_supports = i.id in supported
+    return ReportPage(items=items, total=total, limit=limit, offset=offset)
 
 
 def dup_out(r: Report, distance_m: float) -> DuplicateOut:

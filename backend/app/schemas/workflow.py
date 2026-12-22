@@ -5,7 +5,7 @@ from pydantic import BaseModel, ConfigDict, StringConstraints
 
 from app.models import Status
 from app.schemas.report import ReportSummary
-from app.schemas.user import UserPublic
+from app.schemas.user import UserOut, UserPublic
 
 Note = Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)]
 
@@ -25,9 +25,7 @@ class MergeIn(BaseModel):
 
 
 class AdminReportRow(ReportSummary):
-    reporter: UserPublic
     assignee: UserPublic | None = None
-    address_hint: str | None = None
 
 
 class AdminReportPage(BaseModel):
@@ -38,8 +36,7 @@ class AdminReportPage(BaseModel):
 
 
 class JobReport(ReportSummary):
-    description: str
-    address_hint: str | None
+    pass
 
 
 class WorkerJob(BaseModel):
@@ -51,6 +48,14 @@ class WorkerJob(BaseModel):
     completed_at: datetime | None
     assigned_by: UserPublic | None
     report: JobReport
+
+
+class WorkerOverview(BaseModel):
+    """A field worker with their open jobs, for the admin panel."""
+
+    worker: UserOut
+    open_jobs: list[WorkerJob]
+    done_jobs: int
 
 
 class CategoryCount(BaseModel):

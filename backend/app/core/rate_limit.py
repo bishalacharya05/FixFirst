@@ -23,3 +23,4 @@ limiter = Limiter(key_func=get_remote_address, enabled=get_settings().rate_limit
 
 REPORT_LIMIT = "10/hour"
 AI_LIMIT = "20/hour"
+COMMENT_LIMIT = "30/hour"

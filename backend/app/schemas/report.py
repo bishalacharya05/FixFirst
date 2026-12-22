@@ -53,7 +53,7 @@ class PriorityOut(BaseModel):
 
 
 class ReportSummary(BaseModel):
-    """Light version for lists and map markers."""
+    """A report as shown in the feed, lists and map markers."""
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -66,20 +66,21 @@ class ReportSummary(BaseModel):
     longitude: float
     supporter_count: int
     created_at: datetime
+    description: str = ""
+    address_hint: str | None = None
+    reporter: UserPublic
+    comment_count: int = 0
     thumbnail_url: str | None = None
     priority: PriorityOut | None = None
+    viewer_supports: bool = False  # filled in when the viewer is logged in
 
 
 class ReportDetail(ReportSummary):
-    description: str
-    address_hint: str | None
-    reporter: UserPublic
     photos: list[PhotoOut]
     history: list[HistoryOut]
     merged_into_id: int | None
     ai_suggested: dict | None = None
-    # Viewer-specific / workflow info, filled in by the route.
-    viewer_supports: bool = False
+    # Workflow info, filled in by the route.
     is_assigned: bool = False
     updated_at: datetime
     fixed_at: datetime | None
@@ -94,3 +95,20 @@ class ReportPage(BaseModel):
 
 class DuplicateOut(ReportSummary):
     distance_m: float
+
+
+Body = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=500)]
+
+
+class CommentIn(BaseModel):
+    body: Body
+
+
+class CommentOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    report_id: int
+    body: str
+    created_at: datetime
+    author: UserPublic
