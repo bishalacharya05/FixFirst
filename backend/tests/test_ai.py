@@ -3,8 +3,8 @@ import json
 import pytest
 
 from app.main import app
-from app.models import Role
-from app.services.ai import AIUnavailable, get_analyzer, parse_suggestion
+from app.models import Category, Role
+from app.services.ai import CATEGORY_HINTS, PROMPT, AIUnavailable, get_analyzer, parse_suggestion
 from tests.conftest import make_image
 
 
@@ -119,3 +119,23 @@ def test_report_rejects_malformed_ai_suggestion(post_report, make_user, fake_sto
     r = post_report(make_user(), ai_suggestion='{"category":"pothole","severity":42,"title":"bad"}')
     assert r.status_code == 422
     assert fake_storage.uploads == []
+
+
+# ---------- categories ----------
+
+def test_every_category_is_explained_to_the_model():
+    assert set(CATEGORY_HINTS) == set(Category)
+    for c in Category:
+        assert f"{c.value} = " in PROMPT
+
+
+@pytest.mark.parametrize("category", ["drainage", "waterlogging", "footpath", "electric_wire", "traffic_signal", "fallen_tree"])
+def test_parse_accepts_new_categories(category):
+    s = parse_suggestion(json.dumps({"category": category, "severity": 3, "title": "Something to fix here"}))
+    assert s.category.value == category
+
+
+def test_report_with_new_category(post_report, make_user):
+    res = post_report(make_user(), category="electric_wire", title="Wires hanging low over the footpath")
+    assert res.status_code == 201, res.text
+    assert res.json()["category"] == "electric_wire"

@@ -86,6 +86,15 @@ class ReportDetail(ReportSummary):
     fixed_at: datetime | None
 
 
+class PublicStats(BaseModel):
+    """Community impact numbers for the homepage. Merged duplicates are not counted."""
+
+    total_reports: int
+    fixed: int
+    in_progress: int
+    active_citizens: int  # residents who reported, supported or commented at least once
+
+
 class ReportPage(BaseModel):
     items: list[ReportSummary]
     total: int

@@ -10,10 +10,17 @@ class Role(str, enum.Enum):
 
 
 class Category(str, enum.Enum):
+    # Values are stored as text (max 20 characters) with a CHECK constraint; adding one needs a migration.
     pothole = "pothole"
     streetlight = "streetlight"
     water_leak = "water_leak"
     garbage = "garbage"
+    drainage = "drainage"
+    waterlogging = "waterlogging"
+    footpath = "footpath"
+    electric_wire = "electric_wire"
+    traffic_signal = "traffic_signal"
+    fallen_tree = "fallen_tree"
     other = "other"
 
 

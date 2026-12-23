@@ -93,7 +93,7 @@ COLORS = {
 
 def demo_image(category: Category, proof: bool = False) -> bytes:
     """A simple drawn image clearly labelled as a demo photo (no real people or places)."""
-    bg, fg = COLORS[category]
+    bg, fg = COLORS.get(category, COLORS[C.other])
     if proof:
         bg, fg = (70, 110, 80), (230, 240, 230)
     img = Image.new("RGB", (1200, 900), bg)
@@ -195,13 +195,14 @@ def delete_admin_created_workers(db: Session) -> int:
 
 
 def upload_demo_photos(storage: PhotoStorage) -> dict[tuple[Category, bool], tuple[str, str]]:
-    """One image per category plus one proof image, uploaded once and reused."""
+    """One image per category the demo reports use, plus one proof image, uploaded once and reused."""
     out = {}
-    for cat in Category:
+    used = sorted({d.category for d in [*REPORTS, MERGED_DUPLICATE]}, key=list(Category).index)
+    for cat in used:
         stored = storage.upload(clean_image(demo_image(cat)), folder="fixfirst/demo")
         out[(cat, False)] = (stored.url, stored.public_id)
     stored = storage.upload(clean_image(demo_image(C.other, proof=True)), folder="fixfirst/demo")
-    for cat in Category:
+    for cat in used:
         out[(cat, True)] = (stored.url, stored.public_id)
     return out
 

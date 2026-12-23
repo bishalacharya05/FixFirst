@@ -2,7 +2,7 @@
 
 > **A research project on community-driven repair reporting.** The sample data the seed script creates (reports, people and photos) is made up.
 
-Residents report local problems (potholes, broken streetlights, water leaks, garbage). An admin sees which ones to fix first, and a field worker closes them with proof.
+Residents report local problems in 11 categories: potholes, broken streetlights, water leaks, garbage, blocked drains and sewage, waterlogging, broken footpaths, hanging electric wires, traffic lights and signs, fallen trees, and anything else. An admin sees which ones to fix first, and a field worker closes them with proof.
 
 - **A public feed, like a social network:** every report is a post (who, when, where, photo). Anyone can read it; residents support posts, and anyone logged in can comment ("still not fixed!"). Replies from admins and field crews are marked as official.
 - **Report in under a minute:** take a photo, drop a pin (or "use my location"), add a short note. An AI model suggests the category, severity and title. You can edit them, and the form still works if the AI is down.

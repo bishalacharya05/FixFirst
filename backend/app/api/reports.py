@@ -5,12 +5,20 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Reques
 from fastapi.exceptions import RequestValidationError
 from geoalchemy2 import Geography, WKTElement
 from pydantic import ValidationError
-from sqlalchemy import cast, func, select
+from sqlalchemy import cast, func, select, union
 
 from app.core.deps import DB, OptionalUser, ResidentUser
 from app.core.rate_limit import REPORT_LIMIT, limiter, user_or_ip
-from app.models import Category, Photo, PhotoKind, Report, Status, StatusHistory, Support, User
-from app.schemas.report import DuplicateOut, PriorityOut, ReportCreate, ReportDetail, ReportPage, ReportSummary
+from app.models import Category, Comment, Photo, PhotoKind, Report, Role, Status, StatusHistory, Support, User
+from app.schemas.report import (
+    DuplicateOut,
+    PriorityOut,
+    PublicStats,
+    ReportCreate,
+    ReportDetail,
+    ReportPage,
+    ReportSummary,
+)
 from app.services import priority, workflow
 from app.services.ai import AISuggestion
 from app.services.duplicates import DUPLICATE_RADIUS_M, find_duplicates
@@ -212,6 +220,29 @@ def list_reports(
         for i in items:
             i.viewer_supports = i.id in supported
     return ReportPage(items=items, total=total, limit=limit, offset=offset)
+
+
+@router.get("/stats", response_model=PublicStats)
+def public_stats(db: DB) -> PublicStats:
+    """Public community impact numbers for the homepage (no login, no personal data)."""
+    open_reports = Report.merged_into_id.is_(None)
+    counts = db.execute(
+        select(
+            func.count(),
+            func.count().filter(Report.status == Status.fixed),
+            func.count().filter(Report.status == Status.in_progress),
+        ).where(open_reports)
+    ).one()
+    participants = union(
+        select(Report.reporter_id.label("user_id")),
+        select(Support.user_id),
+        select(Comment.user_id),
+    ).subquery()
+    citizens = db.scalar(
+        select(func.count()).select_from(participants).join(User, User.id == participants.c.user_id)
+        .where(User.role == Role.resident)
+    )
+    return PublicStats(total_reports=counts[0], fixed=counts[1], in_progress=counts[2], active_citizens=citizens or 0)
 
 
 def dup_out(r: Report, distance_m: float) -> DuplicateOut:

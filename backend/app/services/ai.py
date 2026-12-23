@@ -48,13 +48,27 @@ SUGGESTION_SCHEMA = {
     "additionalProperties": False,
 }
 
+# What each category means, for the model. Every Category must be described (checked by a test).
+CATEGORY_HINTS: dict[Category, str] = {
+    Category.pothole: "hole, crack or broken surface on a road",
+    Category.streetlight: "broken, dark or damaged street light",
+    Category.water_leak: "leaking or burst water pipe or main, water running from a pipe",
+    Category.garbage: "dumped waste, uncollected garbage or overflowing bins",
+    Category.drainage: "blocked or overflowing drain, sewage, open or broken manhole",
+    Category.waterlogging: "rainwater flooding or standing water on a road (not from a pipe)",
+    Category.footpath: "broken, uneven or blocked footpath or pavement",
+    Category.electric_wire: "hanging, loose or sparking electric wires, damaged electric pole",
+    Category.traffic_signal: "broken traffic light, damaged or missing road sign",
+    Category.fallen_tree: "fallen tree or large branch blocking a road or footpath",
+    Category.other: "any other public problem",
+}
+_CATEGORY_LINES = "\n".join(f"   {c.value} = {hint}" for c, hint in CATEGORY_HINTS.items())
+
 PROMPT = """Reply with ONLY a JSON object like {"category": "pothole", "severity": 3, "title": "..."}.
-You help residents report local infrastructure problems for a city repair queue.
+You help residents report local infrastructure problems for a city repair queue in Kathmandu.
 Look at the photo and return JSON with:
-- category: one of pothole, streetlight, water_leak, garbage, other
-  (pothole = damaged road surface; streetlight = broken/dark/damaged street light or pole;
-   water_leak = leaking pipe, burst main, flooding from a pipe; garbage = dumped waste or overflowing bins;
-   other = any other public problem)
+- category: exactly one of these values (pick the most specific one that fits):
+""" + _CATEGORY_LINES + """
 - severity: integer 1-5 for public risk and urgency
   1 minor/cosmetic, 2 low, 3 moderate (needs fixing soon), 4 serious (risk of injury or damage),
   5 dangerous (immediate hazard to people)
