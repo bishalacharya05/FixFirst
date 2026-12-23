@@ -1,18 +1,18 @@
 import {
   ClipboardList,
-  ExternalLink,
   HardHat,
   History,
   KeyRound,
   LayoutDashboard,
   LogOut,
+  Map as MapIcon,
   Menu,
   Users,
   X,
   type LucideIcon,
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { Link, NavLink, Outlet, useLocation } from 'react-router'
+import { NavLink, Outlet, useLocation } from 'react-router'
 import { useAuth } from '../auth/useAuth'
 import { Avatar, Brand } from './ui'
 
@@ -36,6 +36,7 @@ const PANELS: Record<'admin' | 'worker', { title: string; home: string; groups: 
         label: 'Manage',
         items: [
           { to: '/admin/reports', label: 'Reports', icon: ClipboardList },
+          { to: '/admin/map', label: 'Map', icon: MapIcon },
           { to: '/admin/workers', label: 'Field workers', icon: Users },
         ],
       },
@@ -57,7 +58,7 @@ const PANELS: Record<'admin' | 'worker', { title: string; home: string; groups: 
 }
 
 function Sidebar({ panel, onNavigate }: { panel: 'admin' | 'worker'; onNavigate?: () => void }) {
-  const { user, logout } = useAuth()
+  const { logout } = useAuth()
   const cfg = PANELS[panel]
   const navCls = ({ isActive }: { isActive: boolean }) =>
     `flex min-h-11 items-center gap-3 rounded-full px-4 text-sm font-medium transition ${
@@ -65,11 +66,7 @@ function Sidebar({ panel, onNavigate }: { panel: 'admin' | 'worker'; onNavigate?
     }`
 
   return (
-    <nav aria-label={cfg.title} className="flex min-h-full flex-col gap-7 px-4 pt-2 pb-6">
-      <div className="px-2">
-        <p className="text-xl font-semibold tracking-tight text-slate-900">Welcome, {user?.full_name.split(' ')[0]}</p>
-        <p className="mt-0.5 text-sm text-slate-500">{cfg.title}</p>
-      </div>
+    <nav aria-label={cfg.title} className="flex min-h-full flex-col gap-7 px-4 pt-4 pb-6">
 
       {cfg.groups.map((g) => (
         <div key={g.label}>
@@ -95,13 +92,6 @@ function Sidebar({ panel, onNavigate }: { panel: 'admin' | 'worker'; onNavigate?
         </NavLink>
       </div>
 
-      <div>
-        <p className="eyebrow mb-2 px-4">Public site</p>
-        <Link to="/feed" onClick={onNavigate} className="flex min-h-11 items-center gap-3 rounded-full px-4 text-sm font-medium text-slate-600 hover:bg-black/5 hover:text-slate-900">
-          <ExternalLink className="size-5" strokeWidth={1.75} aria-hidden="true" />
-          Open the feed
-        </Link>
-      </div>
 
       <div className="mt-auto space-y-3">
         <button onClick={logout} className="btn-ghost w-full justify-start px-4">
@@ -143,7 +133,7 @@ export function PanelLayout({ panel }: { panel: 'admin' | 'worker' }) {
             <div className="ml-auto flex items-center gap-3 rounded-full py-1 pr-1 pl-3 sm:bg-field">
               <span className="hidden text-right leading-tight sm:block">
                 <span className="block text-sm font-semibold text-slate-900">{user.full_name}</span>
-                <span className="block text-xs text-slate-500">{panel === 'admin' ? 'Admin' : 'Field worker'}</span>
+                <span className="block text-xs text-slate-500">{user.email}</span>
               </span>
               <Avatar name={user.full_name} />
             </div>
@@ -159,9 +149,6 @@ export function PanelLayout({ panel }: { panel: 'admin' | 'worker' }) {
           <div className="mx-auto w-full max-w-6xl flex-1">
             <Outlet />
           </div>
-          <footer className="mx-auto mt-12 w-full max-w-6xl text-xs text-slate-400">
-            Map data © OpenStreetMap contributors.
-          </footer>
         </main>
       </div>
 

@@ -1,28 +1,18 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import type { DivIcon, Map as LeafletMap } from 'leaflet'
+import type { Map as LeafletMap } from 'leaflet'
 import { useEffect, useRef, useState } from 'react'
 import { MapContainer, Marker, Popup, TileLayer, useMap, useMapEvents } from 'react-leaflet'
 import { Link } from 'react-router'
-import type { Category, ReportPage, Status } from '../api/types'
+import type { ReportPage } from '../api/types'
 import { api } from '../api/client'
 import { filterQuery, type ReportFilters } from '../lib/filters'
-import { cldResize, STATUSES, statusInfo } from '../lib/labels'
-import { KATHMANDU, OSM_ATTRIBUTION, OSM_TILES, pinIcon } from '../lib/map'
+import { cldResize, STATUSES } from '../lib/labels'
+import { iconFor, KATHMANDU, OSM_ATTRIBUTION, OSM_TILES } from '../lib/map'
 import { CategoryTag, SeverityMeter, StatusBadge } from './Badges'
+import { LocateControl } from './LocateControl'
 import { ErrorState } from './States'
 
 const MAX_MARKERS = 500
-
-const iconCache = new Map<string, DivIcon>()
-function iconFor(status: Status, category: Category): DivIcon {
-  const key = `${status}:${category}`
-  let icon = iconCache.get(key)
-  if (!icon) {
-    icon = pinIcon(statusInfo(status).color, category)
-    iconCache.set(key, icon)
-  }
-  return icon
-}
 
 /** Rounded "minLng,minLat,maxLng,maxLat" of the visible area. */
 function bboxOf(map: LeafletMap): string {
@@ -45,7 +35,8 @@ function BoundsWatcher({ onChange }: { onChange: (bbox: string) => void }) {
   return null
 }
 
-export function ReportMap({ filters }: { filters: ReportFilters }) {
+/** `reportHref` decides where a pin's "View report" link goes (the admin panel passes its own page). */
+export function ReportMap({ filters, reportHref = (id) => `/reports/${id}` }: { filters: ReportFilters; reportHref?: (id: number) => string }) {
   const [bbox, setBbox] = useState<string | null>(null)
   const qs = filterQuery(filters, { limit: MAX_MARKERS, ...(bbox ? { bbox } : {}) })
   const q = useQuery({
@@ -82,6 +73,7 @@ export function ReportMap({ filters }: { filters: ReportFilters }) {
         <MapContainer center={KATHMANDU} zoom={13} className="h-full w-full rounded-[1.25rem]">
           <TileLayer url={OSM_TILES} attribution={OSM_ATTRIBUTION} maxZoom={19} />
           <BoundsWatcher onChange={setBbox} />
+          <LocateControl />
           {q.data?.items.map((r) => (
             <Marker key={r.id} position={[r.latitude, r.longitude]} icon={iconFor(r.status, r.category)} title={r.title}>
               <Popup>
@@ -95,7 +87,7 @@ export function ReportMap({ filters }: { filters: ReportFilters }) {
                     <CategoryTag category={r.category} />
                   </div>
                   <SeverityMeter severity={r.severity} />
-                  <Link to={`/reports/${r.id}`} className="link block">
+                  <Link to={reportHref(r.id)} className="link block">
                     View report →
                   </Link>
                 </div>

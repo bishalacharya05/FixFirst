@@ -110,12 +110,12 @@ export function FeedPost({ report, full = false, photos }: { report: ReportSumma
 
       {pics.map((p) =>
         full ? (
-          <a key={p.id} href={p.url} target="_blank" rel="noreferrer" className="block bg-field">
-            <img src={cldResize(p.url, 1400)} alt={`Photo: ${report.title}`} className="max-h-[40rem] w-full object-contain" />
+          <a key={p.id} href={p.url} target="_blank" rel="noreferrer" className="flex justify-center bg-slate-900" title="Open the full-size photo">
+            <img src={cldResize(p.url, 1400)} alt={`Photo: ${report.title}`} className="mx-auto max-h-[28rem] w-auto max-w-full object-contain" />
           </a>
         ) : (
-          <Link key={p.id} to={href} className="block bg-field">
-            <img src={cldResize(p.url, 1000)} alt={`Photo: ${report.title}`} loading="lazy" className="max-h-[34rem] w-full object-cover" />
+          <Link key={p.id} to={href} className="group block overflow-hidden bg-field">
+            <img src={cldResize(p.url, 1000)} alt={`Photo: ${report.title}`} loading="lazy" className="aspect-[16/10] w-full object-cover transition duration-300 group-hover:scale-[1.02]" />
           </Link>
         ),
       )}

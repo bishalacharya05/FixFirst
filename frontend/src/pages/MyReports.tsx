@@ -20,12 +20,6 @@ export function MyReportsPage() {
       <PageHeader
         title="My reports"
         description="Problems you reported, and the ones you support and follow."
-        actions={
-          <Link to="/reports/new" className="btn-primary">
-            <Camera className="size-4" aria-hidden="true" />
-            Report a problem
-          </Link>
-        }
       />
 
       <div className="seg" role="tablist">

@@ -1,6 +1,6 @@
 import type { LucideIcon } from 'lucide-react'
-import { ArrowLeft } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { ArrowLeft, ChevronDown } from 'lucide-react'
+import type { ReactNode, SelectHTMLAttributes } from 'react'
 import { Link } from 'react-router'
 import type { Category } from '../api/types'
 import { CATEGORY_ICONS } from '../lib/icons'
@@ -114,15 +114,50 @@ export function Avatar({ name, size = 'md' }: { name: string; size?: 'sm' | 'md'
   )
 }
 
-export function Brand({ to = '/', subtitle = 'Community repairs', dark = false }: { to?: string; subtitle?: string; dark?: boolean }) {
+/** Logo + name. Pass subtitle={null} for the bold wordmark-only version (public site nav). */
+export function Brand({ to = '/', subtitle = 'Community repairs', dark = false }: { to?: string; subtitle?: string | null; dark?: boolean }) {
   return (
-    <Link to={to} className="flex items-center gap-2.5 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-500">
-      <img src="/favicon.svg" alt="" className="size-8" />
-      <span className="leading-tight">
-        <span className={`block text-base font-semibold tracking-tight ${dark ? 'text-white' : 'text-slate-900'}`}>FixFirst</span>
-        <span className={`hidden text-xs whitespace-nowrap sm:block ${dark ? 'text-slate-400' : 'text-slate-500'}`}>{subtitle}</span>
-      </span>
+    <Link to={to} className="flex shrink-0 items-center gap-2.5 rounded-xl focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-brand-500">
+      <img src="/favicon.svg" alt="" className={subtitle === null ? 'size-9 sm:size-10' : 'size-8'} />
+      {subtitle === null ? (
+        <span className={`text-xl font-bold tracking-tight sm:text-2xl ${dark ? 'text-white' : 'text-slate-900'}`}>FixFirst</span>
+      ) : (
+        <span className="leading-tight">
+          <span className={`block text-base font-semibold tracking-tight ${dark ? 'text-white' : 'text-slate-900'}`}>FixFirst</span>
+          <span className={`hidden text-xs whitespace-nowrap sm:block ${dark ? 'text-slate-400' : 'text-slate-500'}`}>{subtitle}</span>
+        </span>
+      )}
     </Link>
+  )
+}
+
+/**
+ * Styled dropdown: a native <select> (keyboard and screen-reader friendly) with our own chevron.
+ * `pill` sits on the grey page next to the filter chips; `field` matches form inputs.
+ */
+export function Select({
+  variant = 'pill',
+  icon: Icon,
+  wrapperClassName = '',
+  className = '',
+  children,
+  ...props
+}: SelectHTMLAttributes<HTMLSelectElement> & { variant?: 'pill' | 'field'; icon?: LucideIcon; wrapperClassName?: string }) {
+  const base =
+    variant === 'pill'
+      ? 'min-h-10 rounded-full bg-white text-sm font-medium text-slate-700 shadow-xs ring-1 ring-slate-200 ring-inset hover:bg-slate-50 hover:ring-slate-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500'
+      : 'input'
+  return (
+    <span className={`relative inline-flex items-center ${wrapperClassName}`}>
+      {Icon && <Icon className="pointer-events-none absolute left-3.5 size-4 text-slate-500" aria-hidden="true" />}
+      <select
+        {...props}
+        className={`w-full cursor-pointer appearance-none pr-10 transition ${Icon ? 'pl-10' : 'pl-4'} ${base} ${className}`}
+      >
+        {children}
+      </select>
+      <ChevronDown className="pointer-events-none absolute right-3.5 size-4 text-slate-500" aria-hidden="true" />
+    </span>
   )
 }
 

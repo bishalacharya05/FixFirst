@@ -20,7 +20,18 @@ export interface TokenResponse {
   user: User
 }
 
-export type Category = 'pothole' | 'streetlight' | 'water_leak' | 'garbage' | 'other'
+export type Category =
+  | 'pothole'
+  | 'streetlight'
+  | 'water_leak'
+  | 'garbage'
+  | 'drainage'
+  | 'waterlogging'
+  | 'footpath'
+  | 'electric_wire'
+  | 'traffic_signal'
+  | 'fallen_tree'
+  | 'other'
 export type Status = 'reported' | 'verified' | 'in_progress' | 'fixed'
 
 export interface Photo {
@@ -143,4 +154,12 @@ export interface Stats {
   open_by_category: { category: Category; count: number }[]
   weekly: { week_start: string; reported: number; fixed: number }[]
   top_priority: ReportSummary[]
+}
+
+/** GET /api/stats: public community impact numbers for the homepage. */
+export interface PublicStats {
+  total_reports: number
+  fixed: number
+  in_progress: number
+  active_citizens: number
 }

@@ -5,6 +5,12 @@ export const CATEGORIES: { value: Category; label: string; emoji: string }[] = [
   { value: 'streetlight', label: 'Broken streetlight', emoji: '💡' },
   { value: 'water_leak', label: 'Water leak', emoji: '💧' },
   { value: 'garbage', label: 'Garbage', emoji: '🗑️' },
+  { value: 'drainage', label: 'Blocked drain / sewage', emoji: '🚧' },
+  { value: 'waterlogging', label: 'Waterlogging', emoji: '🌧️' },
+  { value: 'footpath', label: 'Broken footpath', emoji: '🚶' },
+  { value: 'electric_wire', label: 'Hanging electric wire', emoji: '⚡' },
+  { value: 'traffic_signal', label: 'Traffic light / sign', emoji: '🚦' },
+  { value: 'fallen_tree', label: 'Fallen tree', emoji: '🌳' },
   { value: 'other', label: 'Other', emoji: '📍' },
 ]
 
@@ -14,10 +20,10 @@ export const categoryEmoji = (c: Category) => CATEGORIES.find((x) => x.value ===
 /** Status colours: Alert Red (needs attention), Civic Blue (checked), Safety Amber (crew on it), Success Green (fixed).
  *  `light` is the readable tint of the same colour on dark navy surfaces. */
 export const STATUSES: { value: Status; label: string; cls: string; color: string; light: string }[] = [
-  { value: 'reported', label: 'Reported', cls: 'bg-red-50 text-red-700', color: '#dc2626', light: '#f87171' },
-  { value: 'verified', label: 'Verified', cls: 'bg-brand-50 text-brand-800', color: '#1f56cc', light: '#8fb5f7' },
-  { value: 'in_progress', label: 'In progress', cls: 'bg-amber-50 text-amber-900', color: '#e08a0b', light: '#fbbd3c' },
-  { value: 'fixed', label: 'Fixed', cls: 'bg-emerald-50 text-emerald-800', color: '#059669', light: '#34d399' },
+  { value: 'reported', label: 'Reported', cls: 'bg-red-50 text-red-700', color: '#ef4444', light: '#f87171' },
+  { value: 'verified', label: 'Verified', cls: 'bg-brand-50 text-brand-800', color: '#2563eb', light: '#93c5fd' },
+  { value: 'in_progress', label: 'In progress', cls: 'bg-amber-50 text-amber-900', color: '#f59e0b', light: '#fbbf24' },
+  { value: 'fixed', label: 'Fixed', cls: 'bg-green-50 text-green-800', color: '#16a34a', light: '#4ade80' },
 ]
 
 export const statusInfo = (s: Status) => STATUSES.find((x) => x.value === s) ?? STATUSES[0]

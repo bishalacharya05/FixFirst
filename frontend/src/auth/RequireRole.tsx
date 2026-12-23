@@ -1,8 +1,11 @@
-import { Navigate, Outlet, useLocation } from 'react-router'
+import { Link, Navigate, Outlet, useLocation } from 'react-router'
 import type { Role } from '../api/types'
 import { Lock } from 'lucide-react'
 import { EmptyState, Spinner } from '../components/States'
-import { useAuth } from './useAuth'
+import { homeFor, useAuth } from './useAuth'
+
+const ROLE_NAME: Record<Role, string> = { resident: 'residents', admin: 'admins', worker: 'field workers' }
+const HOME_LABEL: Record<Role, string> = { resident: 'Go to the feed', admin: 'Go to the admin panel', worker: 'Go to my jobs' }
 
 /** Route guard. The backend checks roles too; this only keeps the UI tidy. */
 export function RequireRole({ roles }: { roles?: Role[] }) {
@@ -14,8 +17,9 @@ export function RequireRole({ roles }: { roles?: Role[] }) {
   if (roles && !roles.includes(user.role)) {
     return (
       <div className="mx-auto max-w-lg py-10">
-        <EmptyState icon={Lock} title="Not allowed">
-          Your account ({user.role}) can't open this page.
+        <EmptyState icon={Lock} title="Not allowed"
+          action={<Link to={homeFor(user)} className="btn-primary">{HOME_LABEL[user.role]}</Link>}>
+          This page is for {roles.map((r) => ROLE_NAME[r]).join(' and ')} only. You're signed in as {ROLE_NAME[user.role].replace(/s$/, '')}.
         </EmptyState>
       </div>
     )

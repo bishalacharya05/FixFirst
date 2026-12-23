@@ -1,30 +1,48 @@
-import { ClipboardList, HardHat, House, KeyRound, LayoutDashboard, LogOut, Map as MapIcon, Plus, type LucideIcon } from 'lucide-react'
+import { ClipboardList, House, KeyRound, LogOut, Map as MapIcon, Menu, Plus, X, type LucideIcon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { Link, Outlet, useLocation, useSearchParams } from 'react-router'
+import { Link, Navigate, Outlet, useLocation, useSearchParams } from 'react-router'
 import type { Role } from '../api/types'
-import { useAuth } from '../auth/useAuth'
+import { homeFor, useAuth } from '../auth/useAuth'
+import { PanelLayout } from './PanelLayout'
 import { Avatar, Brand } from './ui'
 
 const ROLE_LABEL: Record<Role, string> = { resident: 'Resident', admin: 'Admin', worker: 'Field worker' }
 
 /** Feed and Map are the same page (/?view=map), so "active" depends on the query string. */
-function useActiveTab(): 'feed' | 'map' | 'my' | null {
+function useActiveTab(): 'home' | 'feed' | 'map' | 'my' | null {
   const { pathname } = useLocation()
   const [params] = useSearchParams()
+  if (pathname === '/') return 'home'
   if (pathname === '/feed') return params.get('view') === 'map' ? 'map' : 'feed'
   if (pathname === '/my') return 'my'
   return null
 }
 
-function TopTab({ to, icon: Icon, label, active }: { to: string; icon: LucideIcon; label: string; active: boolean }) {
+/** Desktop nav link: a rounded pill, light blue on the current page. */
+function TopTab({ to, label, active }: { to: string; label: string; active: boolean }) {
   return (
     <Link to={to} aria-current={active ? 'page' : undefined}
-      className={`relative flex h-16 items-center px-1 transition ${active ? 'text-white' : 'text-slate-300 hover:text-white'}`}>
-      <span className={`flex h-10 items-center gap-2 rounded-lg px-3.5 text-sm font-medium ${active ? 'bg-white/10' : 'hover:bg-white/5'}`}>
-        <Icon className="size-4.5" strokeWidth={active ? 2.25 : 1.75} aria-hidden="true" />
-        {label}
-      </span>
-      {active && <span className="absolute inset-x-3 bottom-0 h-[3px] rounded-t-full bg-accent-500" aria-hidden="true" />}
+      className={`flex h-10 items-center rounded-full px-4 text-[0.9375rem] font-semibold transition ${
+        active ? 'bg-brand-50 text-brand-700' : 'text-slate-600 hover:bg-slate-900/5 hover:text-slate-900'
+      }`}>
+      {label}
+    </Link>
+  )
+}
+
+/** Blue pill button in the nav. */
+const NAV_CTA =
+  'inline-flex h-11 items-center gap-2 rounded-full bg-brand-600 px-5 text-[0.9375rem] font-semibold whitespace-nowrap text-white shadow-sm shadow-brand-600/20 transition hover:bg-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500'
+
+/** Phone menu link. */
+function MenuLink({ to, label, icon: Icon, active }: { to: string; label: string; icon: LucideIcon; active: boolean }) {
+  return (
+    <Link to={to} aria-current={active ? 'page' : undefined}
+      className={`flex min-h-12 items-center gap-3 rounded-2xl px-3 text-base font-medium ${
+        active ? 'bg-brand-50 text-brand-700' : 'text-slate-700 hover:bg-slate-50'
+      }`}>
+      <Icon className="size-5" strokeWidth={1.75} aria-hidden="true" />
+      {label}
     </Link>
   )
 }
@@ -50,7 +68,7 @@ function UserMenu() {
   return (
     <div className="relative" ref={ref}>
       <button onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-haspopup="menu"
-        className="flex items-center rounded-full ring-2 ring-white/15 ring-offset-0 focus-visible:ring-accent-400">
+        className="flex items-center rounded-full ring-2 ring-white shadow-sm focus-visible:ring-brand-400">
         <Avatar name={user.full_name} />
         <span className="sr-only">Account menu</span>
       </button>
@@ -77,57 +95,89 @@ function UserMenu() {
   )
 }
 
+/** Public pages staff never need while signed in: they go straight to their panel instead. */
+const STAFF_REDIRECT = new Set(['/'])
+
 /** Public site: a social-feed style top bar, plus a bottom tab bar on phones. */
 export function SiteLayout() {
   const { user } = useAuth()
   const tab = useActiveTab()
   const { pathname } = useLocation()
 
+  const { search, hash } = useLocation()
+  // The phone menu remembers the page it was opened on, so it closes when the page changes.
+  const here = pathname + search
+  const [menuFor, setMenuFor] = useState<string | null>(null)
+  const menuOpen = menuFor === here
+
   useEffect(() => {
     window.scrollTo(0, 0)
   }, [pathname])
 
-  const panel =
-    user?.role === 'admin' ? { to: '/admin', label: 'Admin panel', icon: LayoutDashboard } :
-    user?.role === 'worker' ? { to: '/worker', label: 'My jobs', icon: HardHat } : null
+  // Admins and field workers live in their panel; they never see the public navigation.
+  if (user && user.role !== 'resident') {
+    if (STAFF_REDIRECT.has(pathname)) return <Navigate to={homeFor(user)} replace />
+    // The admin's own report page shows the same post plus the admin actions.
+    const reportId = user.role === 'admin' ? /^\/reports\/(\d+)$/.exec(pathname)?.[1] : undefined
+    if (reportId) return <Navigate to={`/admin/reports/${reportId}${hash}`} replace />
+    // Other public pages (the feed, a job's report for a field worker) open inside the panel.
+    return <PanelLayout panel={user.role} />
+  }
 
   return (
-    <div className={`min-h-dvh pb-20 md:pb-0 ${pathname === '/' ? 'bg-navy-950' : 'bg-canvas'}`}>
-      <header className="sticky top-0 z-[1100] border-b border-white/10 bg-navy-950/95 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-7xl items-center gap-3 px-4">
-          <div className="flex flex-1 items-center gap-2">
-            <Brand dark subtitle="Citizen action platform" />
-          </div>
+    <div className={`min-h-dvh pb-20 md:pb-0 ${pathname === '/' ? 'bg-slate-50' : 'bg-canvas'}`}>
+      {/* Floating, frosted pill nav. On the homepage the hero runs underneath it (negative margin = its height). */}
+      <header className={`sticky top-0 z-[1100] px-3 pt-3 sm:px-4 sm:pt-4 ${tab === 'home' ? '-mb-[4.75rem] sm:-mb-[5.5rem]' : ''}`}>
+        <div className="mx-auto flex h-16 max-w-6xl items-center gap-2 rounded-full bg-white/85 py-2 pr-2 pl-3 shadow-[0_10px_40px_-12px_rgba(15,23,42,0.25)] ring-1 ring-slate-200/70 backdrop-blur-xl backdrop-saturate-150 sm:h-[4.5rem] sm:pl-5">
+          <Brand subtitle={null} />
 
-          <nav className="hidden md:flex" aria-label="Main">
-            <TopTab to="/feed" icon={House} label="Feed" active={tab === 'feed'} />
-            <TopTab to="/feed?view=map" icon={MapIcon} label="Map" active={tab === 'map'} />
-            {user?.role === 'resident' && <TopTab to="/my" icon={ClipboardList} label="My reports" active={tab === 'my'} />}
+          <nav className="ml-6 hidden items-center gap-1 md:flex" aria-label="Main">
+            <TopTab to="/" label="Home" active={tab === 'home'} />
+            <TopTab to="/feed" label="Reports" active={tab === 'feed'} />
+            <TopTab to="/feed?view=map" label="Map" active={tab === 'map'} />
+            {user?.role === 'resident' && <TopTab to="/my" label="My reports" active={tab === 'my'} />}
           </nav>
 
-          <div className="flex flex-1 items-center justify-end gap-2">
-            {user?.role === 'resident' && (
-              <Link to="/reports/new" className="btn-accent hidden md:inline-flex">
-                <Plus className="size-4" aria-hidden="true" />
-                Report a problem
-              </Link>
-            )}
-            {panel && (
-              <Link to={panel.to} className="btn hidden text-white ring-1 ring-white/20 ring-inset hover:bg-white/10 md:inline-flex">
-                <panel.icon className="size-4" aria-hidden="true" />
-                {panel.label}
+          <div className="ml-auto flex items-center gap-2">
+            {/* The homepage hero has its own big "Report an issue" button, so this one is only shown elsewhere. */}
+            {user?.role === 'resident' && tab !== 'home' && (
+              <Link to="/reports/new" className={`${NAV_CTA} hidden md:inline-flex`}>
+                <Plus className="size-4.5" aria-hidden="true" />
+                Report an issue
               </Link>
             )}
             {user ? (
-              <UserMenu />
+              <span className="pr-1"><UserMenu /></span>
             ) : (
-              <>
-                <Link to="/login" state={{ from: pathname }} className="btn px-3 text-slate-200 hover:bg-white/10 hover:text-white sm:px-5">Sign in</Link>
-                <Link to="/register" className="btn-accent px-4 sm:px-5">Sign up</Link>
-              </>
+              <div className="hidden items-center gap-1 md:flex">
+                <Link to="/login" state={{ from: pathname }} className="flex h-11 items-center rounded-full px-4 text-[0.9375rem] font-semibold text-slate-600 hover:bg-slate-900/5 hover:text-slate-900">Sign in</Link>
+                <Link to="/register" className={NAV_CTA}>Sign up</Link>
+              </div>
             )}
+            <button type="button" className="flex size-11 items-center justify-center rounded-full text-slate-700 hover:bg-slate-900/5 md:hidden" aria-expanded={menuOpen}
+              aria-controls="mobile-menu" aria-label={menuOpen ? 'Close menu' : 'Open menu'} onClick={() => setMenuFor(menuOpen ? null : here)}>
+              {menuOpen ? <X className="size-6" aria-hidden="true" /> : <Menu className="size-6" aria-hidden="true" />}
+            </button>
           </div>
         </div>
+
+        {menuOpen && (
+          <nav id="mobile-menu" aria-label="Menu" className="mx-auto mt-2 max-w-6xl rounded-3xl bg-white p-3 shadow-xl ring-1 ring-slate-200 md:hidden">
+            <div className="flex flex-col gap-1">
+              <MenuLink to="/" label="Home" icon={House} active={tab === 'home'} />
+              <MenuLink to="/feed" label="Reports" icon={ClipboardList} active={tab === 'feed'} />
+              <MenuLink to="/feed?view=map" label="Map" icon={MapIcon} active={tab === 'map'} />
+              {user?.role === 'resident' && <MenuLink to="/my" label="My reports" icon={ClipboardList} active={tab === 'my'} />}
+              {user?.role === 'resident' && <MenuLink to="/reports/new" label="Report an issue" icon={Plus} active={false} />}
+            </div>
+            {!user && (
+              <div className="mt-3 grid grid-cols-2 gap-2 border-t border-slate-100 pt-3">
+                <Link to="/login" state={{ from: pathname }} className="btn-secondary min-h-12">Sign in</Link>
+                <Link to="/register" className="btn-primary min-h-12">Sign up</Link>
+              </div>
+            )}
+          </nav>
+        )}
       </header>
 
       {/* The landing page lays out its own full-width sections. */}
@@ -152,7 +202,6 @@ export function SiteLayout() {
             </Link>
           )}
           {user?.role === 'resident' && <BottomTab to="/my" icon={ClipboardList} label="Mine" active={tab === 'my'} />}
-          {panel && <BottomTab to={panel.to} icon={panel.icon} label={panel.label} active={false} />}
         </div>
       </nav>
     </div>

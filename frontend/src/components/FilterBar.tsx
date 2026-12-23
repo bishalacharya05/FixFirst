@@ -3,7 +3,7 @@ import { useState } from 'react'
 import type { Category, SortBy, Status } from '../api/types'
 import { activeFilterCount, type ReportFilters } from '../lib/filters'
 import { CATEGORIES, SEVERITY_LABELS, STATUSES } from '../lib/labels'
-import { CategoryIcon } from './ui'
+import { CategoryIcon, Select } from './ui'
 
 function toggle<T>(list: T[], v: T): T[] {
   return list.includes(v) ? list.filter((x) => x !== v) : [...list, v]
@@ -40,14 +40,14 @@ export function FilterBar({
           <label className="ml-auto flex items-center gap-2 text-sm text-slate-500">
             <ArrowUpDown className="size-4" aria-hidden="true" />
             <span className="sr-only sm:not-sr-only">Sort</span>
-            <select className="input min-h-9 w-auto rounded-full py-0 pr-8 text-sm" value={filters.sort}
+            <Select value={filters.sort}
               onChange={(e) => update({ sort: e.target.value as SortBy })}>
               <option value="priority">Highest priority</option>
               <option value="newest">Newest</option>
               <option value="oldest">Oldest</option>
               <option value="severity">Most severe</option>
               <option value="supporters">Most supported</option>
-            </select>
+            </Select>
           </label>
         )}
       </div>
@@ -72,14 +72,14 @@ export function FilterBar({
           ))}
           <label className="flex items-center gap-2 text-sm text-slate-500 sm:ml-auto">
             Min. severity
-            <select className="input min-h-9 w-auto rounded-full py-0 pr-8 text-sm" value={filters.minSeverity}
+            <Select value={filters.minSeverity}
               onChange={(e) => update({ minSeverity: Number(e.target.value) })}>
               {[1, 2, 3, 4, 5].map((n) => (
                 <option key={n} value={n}>
                   {n === 1 ? 'Any' : `${n}+ (${SEVERITY_LABELS[n]})`}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
         </div>
       </div>

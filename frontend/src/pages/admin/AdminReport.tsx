@@ -1,5 +1,5 @@
-import { ExternalLink, MessageSquare, Sparkles } from 'lucide-react'
-import { Link, useParams } from 'react-router'
+import { MessageSquare, Sparkles } from 'lucide-react'
+import { useParams } from 'react-router'
 import { ApiError } from '../../api/client'
 import { AdminActions } from '../../components/AdminActions'
 import { CategoryTag, SeverityMeter, StatusBadge } from '../../components/Badges'
@@ -39,11 +39,6 @@ export function AdminReportPage() {
         }
         title={r.title}
         description={`Posted by ${r.reporter.full_name} · ${timeAgo(r.created_at)} · ${r.supporter_count} supporters · ${r.comment_count} comments`}
-        actions={
-          <Link to={`/reports/${r.id}`} className="btn-secondary">
-            <ExternalLink className="size-4" aria-hidden="true" /> View public post
-          </Link>
-        }
       />
       <ReportNotices report={r} navState={null} />
 

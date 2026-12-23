@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Route, Routes } from 'react-router'
 import { ApiError } from './api/client'
 import { AuthProvider } from './auth/AuthContext'
+import { AuthLayout } from './components/AuthLayout'
 import { RequireRole } from './auth/RequireRole'
 import { PanelLayout } from './components/PanelLayout'
 import { SiteLayout } from './components/SiteLayout'
@@ -12,6 +13,7 @@ import './index.css'
 import { AccountPage } from './pages/Account'
 import { AdminReportPage } from './pages/admin/AdminReport'
 import { AdminDashboard } from './pages/admin/Dashboard'
+import { AdminMapPage } from './pages/admin/Map'
 import { AdminReportsPage } from './pages/admin/Reports'
 import { AdminWorkersPage } from './pages/admin/Workers'
 import { HomePage } from './pages/Home'
@@ -40,12 +42,16 @@ createRoot(document.getElementById('root')!).render(
       <AuthProvider>
         <BrowserRouter>
           <Routes>
+            {/* Login and sign-up: their own page, without the site navigation */}
+            <Route element={<AuthLayout />}>
+              <Route path="login" element={<LoginPage />} />
+              <Route path="register" element={<RegisterPage />} />
+            </Route>
+
             {/* Public site: landing page, then the feed residents use */}
             <Route element={<SiteLayout />}>
               <Route index element={<LandingPage />} />
               <Route path="feed" element={<HomePage />} />
-              <Route path="login" element={<LoginPage />} />
-              <Route path="register" element={<RegisterPage />} />
               <Route path="reports/:id" element={<ReportDetailPage />} />
               <Route element={<RequireRole roles={['resident']} />}>
                 <Route path="my" element={<MyReportsPage />} />
@@ -61,6 +67,7 @@ createRoot(document.getElementById('root')!).render(
                 <Route index element={<AdminDashboard />} />
                 <Route path="reports" element={<AdminReportsPage />} />
                 <Route path="reports/:id" element={<AdminReportPage />} />
+                <Route path="map" element={<AdminMapPage />} />
                 <Route path="workers" element={<AdminWorkersPage />} />
                 <Route path="account" element={<AccountPage />} />
               </Route>

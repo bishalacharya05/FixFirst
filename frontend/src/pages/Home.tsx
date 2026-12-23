@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { Camera, CircleCheck, HardHat, ShieldCheck, ThumbsUp, Zap, type LucideIcon } from 'lucide-react'
+import { ArrowUpDown, Camera, CircleCheck, HardHat, ListFilter, ShieldCheck, ThumbsUp, Zap, type LucideIcon } from 'lucide-react'
 import { Link } from 'react-router'
 import { api } from '../api/client'
 import type { Category, ReportPage, SortBy, Status } from '../api/types'
@@ -7,7 +7,7 @@ import { useAuth } from '../auth/useAuth'
 import { FeedList } from '../components/FeedList'
 import { FilterBar } from '../components/FilterBar'
 import { ReportMap } from '../components/ReportMap'
-import { Avatar, CategoryIcon } from '../components/ui'
+import { Avatar, CategoryIcon, Select } from '../components/ui'
 import { useReportFilters, type ReportFilters } from '../lib/filters'
 import { CATEGORIES, timeAgo } from '../lib/labels'
 
@@ -76,21 +76,21 @@ function FeedFilters({ filters, update }: { filters: ReportFilters; update: (p: 
         ))}
       </div>
       <div className="flex flex-wrap items-center gap-2 text-sm">
-        <select aria-label="Status" className="input min-h-9 w-auto rounded-full bg-white py-0 pr-8 text-sm" value={statusValue}
+        <Select aria-label="Status" icon={ListFilter} value={statusValue}
           onChange={(e) => update({ statuses: e.target.value === 'open' ? OPEN : e.target.value === 'fixed' ? ['fixed'] : [] })}>
           <option value="all">All statuses</option>
           <option value="open">Not fixed yet</option>
           <option value="fixed">Fixed</option>
           {statusValue === 'custom' && <option value="custom">Custom</option>}
-        </select>
-        <select aria-label="Sort" className="input min-h-9 w-auto rounded-full bg-white py-0 pr-8 text-sm" value={filters.sort}
+        </Select>
+        <Select aria-label="Sort" icon={ArrowUpDown} value={filters.sort}
           onChange={(e) => update({ sort: e.target.value as SortBy })}>
           <option value="newest">Newest first</option>
           <option value="priority">Most urgent</option>
           <option value="supporters">Most supported</option>
           <option value="severity">Most severe</option>
           <option value="oldest">Oldest first</option>
-        </select>
+        </Select>
       </div>
     </div>
   )
@@ -147,9 +147,6 @@ function RightRail() {
           ))}
         </ol>
       </section>
-      <p className="px-2 text-xs text-slate-400">
-        Map data © OpenStreetMap contributors.
-      </p>
     </aside>
   )
 }

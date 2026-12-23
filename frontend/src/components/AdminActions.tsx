@@ -6,7 +6,7 @@ import type { DuplicateReport, ReportDetail, Status, WorkerOverview } from '../a
 import { statusInfo } from '../lib/labels'
 import { ArrowRight, GitMerge, ShieldCheck, UserCog } from 'lucide-react'
 import { ErrorState } from './States'
-import { SectionTitle } from './ui'
+import { Select, SectionTitle } from './ui'
 
 const NEXT: Partial<Record<Status, Status>> = { reported: 'verified', verified: 'in_progress', in_progress: 'fixed' }
 
@@ -102,14 +102,14 @@ export function AdminActions({ report }: { report: ReportDetail }) {
             {report.is_assigned ? 'Reassign to a field worker' : 'Assign to a field worker'}
           </label>
           <div className="flex gap-2">
-            <select id="worker" className="input min-w-0 flex-1" value={workerId} onChange={(e) => setWorkerId(e.target.value)}>
+            <Select id="worker" variant="field" wrapperClassName="min-w-0 flex-1" value={workerId} onChange={(e) => setWorkerId(e.target.value)}>
               <option value="">Choose a worker…</option>
               {workers.data?.map(({ worker: w, open_jobs }) => (
                 <option key={w.id} value={w.id}>
                   {w.full_name} · {open_jobs.length === 0 ? 'free' : `${open_jobs.length} open job${open_jobs.length === 1 ? '' : 's'}`}
                 </option>
               ))}
-            </select>
+            </Select>
             <button className="btn-primary" disabled={!workerId || assign.isPending} onClick={() => assign.mutate()}>
               {assign.isPending ? 'Assigning…' : 'Assign'}
             </button>

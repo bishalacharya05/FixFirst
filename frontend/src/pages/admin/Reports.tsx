@@ -7,11 +7,19 @@ import { CategoryTag, SeverityMeter, StatusBadge } from '../../components/Badges
 import { PriorityPill } from '../../components/charts/PriorityBreakdown'
 import { EmptyState, ErrorState, Spinner } from '../../components/States'
 import { PageHeader } from '../../components/ui'
-import { cldResize, STATUSES, timeAgo } from '../../lib/labels'
+import { cldResize, timeAgo } from '../../lib/labels'
 
-const TABS: { key: string; label: string; statuses: Status[] }[] = [
-  { key: 'open', label: 'Open', statuses: ['reported', 'verified', 'in_progress'] },
-  ...STATUSES.map((s) => ({ key: s.value, label: s.label, statuses: [s.value] })),
+/**
+ * Tabs are named after the admin's next job. The keys are the statuses, so links such as
+ * /admin/reports?tab=verified (the dashboard's "Assign workers" button) keep working.
+ * A report must be verified before it can be assigned, so "To assign" holds the verified ones.
+ */
+const TABS: { key: string; label: string; statuses: Status[]; hint: string }[] = [
+  { key: 'open', label: 'All open', statuses: ['reported', 'verified', 'in_progress'], hint: 'Everything that isn’t fixed yet, most urgent first.' },
+  { key: 'reported', label: 'To verify', statuses: ['reported'], hint: 'New reports. Check each one is real, then verify it (or merge it into an existing report).' },
+  { key: 'verified', label: 'To assign', statuses: ['verified'], hint: 'Verified and waiting for a field worker. Open a report to assign one.' },
+  { key: 'in_progress', label: 'In progress', statuses: ['in_progress'], hint: 'A field worker is on it. It’s closed when they upload a photo of the fix.' },
+  { key: 'fixed', label: 'Fixed', statuses: ['fixed'], hint: 'Done, with a proof photo.' },
 ]
 
 export function AdminReportsPage() {
@@ -39,11 +47,12 @@ export function AdminReportsPage() {
             </button>
           ))}
         </div>
+        <p className="mt-2 px-1 text-sm text-slate-500">{tab.hint}</p>
       </div>
 
       {q.isPending && <Spinner label="Loading queue…" />}
       {q.isError && <ErrorState message={q.error.message} onRetry={() => void q.refetch()} />}
-      {q.data?.total === 0 && <EmptyState title="Nothing here">No reports with this status.</EmptyState>}
+      {q.data?.total === 0 && <EmptyState title="Nothing here">No reports in “{tab.label}” right now.</EmptyState>}
       {q.data && q.data.total > 0 && (
         <div className="card p-2 sm:p-3">
           <div className="hidden grid-cols-[minmax(0,1fr)_8rem_5rem_9rem] gap-4 rounded-2xl bg-field px-4 py-3 md:grid">

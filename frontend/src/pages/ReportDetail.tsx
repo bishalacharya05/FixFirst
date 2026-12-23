@@ -1,4 +1,4 @@
-import { ArrowLeft, LayoutDashboard, Sparkles } from 'lucide-react'
+import { ArrowLeft, Sparkles } from 'lucide-react'
 import { Link, useLocation, useParams } from 'react-router'
 import { ApiError } from '../api/client'
 import { useAuth } from '../auth/useAuth'
@@ -28,14 +28,10 @@ export function ReportDetailPage() {
   return (
     <div className="mx-auto max-w-6xl space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Link to="/feed" className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 hover:text-slate-900">
-          <ArrowLeft className="size-4" aria-hidden="true" /> Back to the feed
+        {/* Admins see reports in their panel instead (SiteLayout redirects them); workers come here from their jobs. */}
+        <Link to={user?.role === 'worker' ? '/worker' : '/feed'} className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-500 hover:text-slate-900">
+          <ArrowLeft className="size-4" aria-hidden="true" /> {user?.role === 'worker' ? 'Back to my jobs' : 'Back to the feed'}
         </Link>
-        {user?.role === 'admin' && (
-          <Link to={`/admin/reports/${r.id}`} className="btn-ink btn-sm">
-            <LayoutDashboard className="size-4" aria-hidden="true" /> Manage in admin panel
-          </Link>
-        )}
       </div>
       <ReportNotices report={r} navState={navState} />
 
